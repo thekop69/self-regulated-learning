@@ -1,0 +1,114 @@
+// Offline "brains" with canned, persona-shaped behaviour and no AI calls.
+// Use them (--offline) to check the plumbing against a local app in mock-coach
+// mode. They are NOT the simulation: real runs use the Claude-driven brains.
+import type { StudentBrain, View } from "./student.ts";
+import type { TaskDesignT, ReviewT } from "./teacher.ts";
+import type { PersonaKey } from "./personas.ts";
+import type { FullCycle } from "./api.ts";
+
+type Style = { conf: number; goal: "mastery" | "performance" | "completion"; giveUpAfter: number; hintAt: number; long: boolean; attribution: "ability" | "effort" | "strategy" };
+const STYLE: Record<PersonaKey, Style> = {
+  defensive: { conf: 1, goal: "completion", giveUpAfter: 2, hintAt: 99, long: false, attribution: "ability" },
+  average: { conf: 3, goal: "performance", giveUpAfter: 4, hintAt: 1, long: true, attribution: "effort" },
+  persistent: { conf: 4, goal: "mastery", giveUpAfter: 99, hintAt: 1, long: true, attribution: "strategy" },
+};
+
+function done(v: View) {
+  return v.fc?.cycle.done_moves.length ?? 0;
+}
+
+export function scriptedBrain(key: PersonaKey): StudentBrain {
+  const s = STYLE[key];
+  return {
+    async forethought(v) {
+      return {
+        inner_thought: "(scripted)",
+        restated_task: `I need to answer: ${v.task.question}`,
+        goal: s.goal === "mastery" ? "Work out what I really think and why" : s.goal === "performance" ? "Meet all the criteria" : "Just finish it",
+        goal_type: s.goal,
+        planned_moves: v.task.moves,
+        strategy_plan: v.lastStrategy ?? "",
+        confidence_pre: s.conf,
+        interest_pre: s.conf,
+        predicted_criteria: Math.min(v.task.criteria.length, s.conf),
+      };
+    },
+    async step(v) {
+      const move = v.fc!.cycle.current_move;
+      if (move !== "initial" && done(v) >= s.giveUpAfter) return { inner_thought: "(scripted) done with this", action: "give_up", text: "", frustration: 8 };
+      if (move !== "initial" && v.stuckOnMove === s.hintAt) return { inner_thought: "(scripted) need a nudge", action: "hint", text: "", frustration: 4 };
+      const text = s.long
+        ? `On ${move}: my view is that it depends on the conditions, for example in one specific case the mechanism works because people respond to incentives, but in another it fails.`
+        : "idk it depends";
+      return { inner_thought: "(scripted)", action: "respond", text, frustration: key === "defensive" ? 6 : 2 };
+    },
+    async checkin() {
+      return key === "defensive"
+        ? { on_track: 1, effort: 2, feeling: "bored", need_help: false }
+        : key === "average"
+          ? { on_track: 2, effort: 3, feeling: "ok", need_help: false }
+          : { on_track: 3, effort: 5, feeling: "curious", need_help: false };
+    },
+    async choose(_v, options) {
+      return { inner_thought: "(scripted)", move: options[0] };
+    },
+    async final(v) {
+      return { inner_thought: "(scripted)", final_answer: s.long ? `Refined answer to "${v.task.question}": it holds only under specific conditions, which I tested.` : "it depends i guess" };
+    },
+    async assess(v) {
+      const rating = key === "defensive" ? "met" : key === "average" ? "met" : "partly";
+      return { inner_thought: "(scripted)", self_assessment: v.task.criteria.map((criterion) => ({ criterion, rating, evidence: "(scripted)" })), confidence_post: s.conf };
+    },
+    async reflect() {
+      return {
+        inner_thought: "(scripted)",
+        attribution: s.attribution,
+        attribution_note: "(scripted)",
+        satisfaction: s.conf,
+        next_strategy: key === "persistent" ? "Test my assumption before giving evidence" : key === "average" ? "Spend more time on assumptions" : "try harder",
+      };
+    },
+  };
+}
+
+export function scriptedTasks(): TaskDesignT {
+  return {
+    tasks: [
+      {
+        title: "Ice and density",
+        subject: "Physics",
+        question: "Is it accurate to say ice floats 'because it is lighter than water'?",
+        criteria: ["Defines the key term precisely", "Gives a case and a counter-case with the mechanism", "Refines the answer to say when it holds"],
+        source_text: "",
+        moves: ["clarify", "evidence", "refine"],
+        rationale: "(scripted)",
+      },
+      {
+        title: "Main cause of WW2",
+        subject: "History",
+        question: "Was the Treaty of Versailles the main cause of the Second World War?",
+        criteria: ["States a clear position", "Names the assumption behind 'main cause'", "Weighs a competing explanation fairly"],
+        source_text: "",
+        moves: ["assumptions", "perspectives", "refine"],
+        rationale: "(scripted)",
+      },
+    ],
+    starting_level: 2,
+    note_to_class: "(scripted)",
+  };
+}
+
+export function scriptedReview(byStudent: Record<string, FullCycle[]>): ReviewT {
+  return {
+    students: Object.entries(byStudent).map(([nickname, cs]) => ({
+      nickname,
+      srl_profile: `(scripted) ${cs.length} sessions; skipped ${cs.flatMap((c) => c.cycle.skipped_moves).length} moves.`,
+      strengths: "(scripted)",
+      concerns: "(scripted)",
+      next_step: "(scripted)",
+      recommended_level: cs.at(-1)?.cycle.level ?? 2,
+    })),
+    class_summary: "(scripted review: run without --offline for a real teacher review)",
+    app_feedback: "(scripted)",
+  };
+}

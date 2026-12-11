@@ -68,3 +68,7 @@ Student text is sent to Anthropic's API to generate questions; the default conse
 - No password reset: a teacher who loses their key needs a new class (or a database edit).
 - PINs are 4 digits; fine for classroom use, not for anything sensitive.
 - The coach can misjudge whether a move is done. Students can ask for hints or choose to move on, and both are logged.
+
+## Classroom simulation
+
+[`sim/`](sim/README.md) has a teacher agent and three student persona agents (defensive and gives up; average and sometimes gives up; keeps revising and pushing forward). They use the app through its API, run full SRL cycles, and produce transcripts, the app's CSV exports and a teacher's review. Run it from the command line or from **Actions → Classroom simulation**.
