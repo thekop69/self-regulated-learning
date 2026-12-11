@@ -27,7 +27,12 @@ export async function ask<S extends z.ZodType>(opts: {
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
   });
-  if (res.stop_reason === "refusal") throw new Error("Model declined the request");
+  if (res.stop_reason === "refusal") {
+    const d = (res as any).stop_details;
+    console.error(`REFUSAL model=${res.model} category=${d?.category} explanation=${d?.explanation} iterations=${JSON.stringify((res.usage as any).iterations ?? null)}`);
+    console.error(`REFUSAL prompt tail: ${opts.messages.at(-1)?.content.slice(-600).replace(/\n/g, " | ")}`);
+    throw new Error(`Model declined the request (${d?.category ?? "no category"})`);
+  }
   if (!res.parsed_output) throw new Error(`No structured output (stop_reason=${res.stop_reason})`);
   return res.parsed_output as z.infer<S>;
 }
