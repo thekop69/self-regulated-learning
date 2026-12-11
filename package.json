@@ -1,0 +1,33 @@
+{
+  "name": "srl-coach",
+  "version": "1.0.0",
+  "description": "A self-regulated learning coach that builds critical thinking in any subject",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.worker.json",
+    "db:migrate:local": "wrangler d1 migrations apply srl-coach --local",
+    "db:migrate:remote": "wrangler d1 migrations apply srl-coach --remote",
+    "deploy": "vite build && wrangler deploy",
+    "dev:api": "wrangler dev"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "hono": "^5.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261209.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "wrangler": "^4.173.1"
+  },
+  "private": true,
+  "type": "module"
+}
