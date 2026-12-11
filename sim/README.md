@@ -24,10 +24,10 @@ npm install
 export ANTHROPIC_API_KEY=sk-ant-...        # or: ant auth login
 
 # Against the live app (the teacher sets 2 tasks; 3 students x 2 cycles)
-npx tsx run.ts --url https://<your-app>.workers.dev --admin-code <ADMIN_CODE>
+npx tsx run.ts --url https://srl.gnsiva.org --admin-code <ADMIN_CODE>
 
 # Start the moment the app goes live after a deploy
-npx tsx run.ts --url https://<your-app>.workers.dev --admin-code <ADMIN_CODE> --wait
+npx tsx run.ts --url https://srl.gnsiva.org --admin-code <ADMIN_CODE> --wait
 ```
 
 Useful options: `--subjects "Biology,Economics"`, `--tasks 3`, `--students defensive,persistent`, `--cycles 3`, `--level 1`, `--apply-levels` (let the teacher set each student's next level in the app), `--class CODE --teacher-key KEY` (run the students on a real class's existing tasks). All options are listed at the top of [`run.ts`](run.ts).

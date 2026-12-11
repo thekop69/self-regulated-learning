@@ -6,8 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       url:
-        description: "App URL, e.g. https://srl-coach.<you>.workers.dev"
-        required: true
+        description: "App URL"
+        default: "https://srl.gnsiva.org"
       tasks:
         description: "Number of tasks the teacher designs"
         default: "2"
