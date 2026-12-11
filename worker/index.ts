@@ -3,6 +3,9 @@ import { z } from "zod";
 import { Coach, CoachError, MockCoach, type TaskContext, type Turn } from "./coach";
 import { MOVE_KEYS, getMove, type MoveKey } from "../shared/moves";
 import { parseJson, randomCode, randomToken, secondsBetween, sha256, toCsv } from "./util";
+import simRoutes from "./sim/routes";
+import type { SimParams } from "./sim/workflow";
+export { SimWorkflow } from "./sim/workflow";
 
 export interface Env {
   DB: D1Database;
@@ -12,6 +15,12 @@ export interface Env {
   ADMIN_CODE?: string;
   /** "mock" runs without an API key, for local development and demos. */
   COACH_MODE?: string;
+  /** Classroom simulations (public /simulation page). */
+  SIM_WORKFLOW?: Workflow<SimParams>;
+  /** Model for the simulated teacher and students (defaults to MODEL). */
+  SIM_MODEL?: string;
+  /** Most simulations that can be started in 24 hours (default 10). */
+  SIM_DAILY_LIMIT?: string;
 }
 
 type AppEnv = { Bindings: Env; Variables: { student: StudentRow; klass: ClassRow } };
@@ -847,6 +856,8 @@ function cycleMeasures(cy: Pick<CycleRow, "self_assessment" | "ai_assessment" | 
     attribution_controllable: cy.attribution ? (["strategy", "effort", "knowledge"].includes(cy.attribution) ? 1 : 0) : null,
   };
 }
+
+app.route("/api/sim", simRoutes as unknown as Hono<AppEnv>);
 
 app.all("/api/*", (c) => c.json({ error: "Not found" }, 404));
 

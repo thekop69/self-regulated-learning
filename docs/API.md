@@ -71,3 +71,12 @@ Card `meta.kind` values: `initial`, `example` (level 1, includes `example`), `wh
 ## Local testing without an API key
 
 Set `COACH_MODE=mock` in `.dev.vars`. The mock coach accepts any answer of 40+ characters as completing a move.
+
+## Simulation (public)
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/api/sim/runs` | | `{ runs[], today, daily_limit }` |
+| POST | `/api/sim/runs` | `{ tasks?: 1-3, subjects?: string[], personas?: ("defensive"\|"average"\|"persistent")[], cycles?: 1-3 }` | `{ id }` (409 if one is running, 429 over the daily limit) |
+| GET | `/api/sim/runs/:id` | | run with `status`, `options`, `summary` (indicators + teacher review) |
+| GET | `/api/sim/runs/:id/events?after=<id>` | | `{ events: [{ id, actor, kind, data }] }`, oldest first, up to 500 |

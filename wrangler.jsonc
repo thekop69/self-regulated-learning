@@ -18,10 +18,13 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Classroom simulations run as a durable Workflow (see worker/sim/workflow.ts).
+  "workflows": [{ "name": "srl-simulation", "binding": "SIM_WORKFLOW", "class_name": "SimWorkflow" }],
   "workers_dev": true,
   "routes": [{ "pattern": "srl.gnsiva.org", "custom_domain": true }],
   "vars": {
-    "MODEL": "claude-opus-5-5"
+    "MODEL": "claude-opus-5-5",
+    "SIM_DAILY_LIMIT": "10"
   },
   "observability": { "enabled": true }
 }

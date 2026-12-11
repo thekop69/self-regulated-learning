@@ -31,6 +31,9 @@ export function Landing() {
           </li>
         </ol>
         <p className="muted">Your plan for next time opens your next session. The support fades as you get better at it.</p>
+        <p>
+          <Link to="/simulation">Watch a simulated class use it →</Link> A teacher sets questions and three students with different mindsets work through them live.
+        </p>
       </section>
     </div>
   );

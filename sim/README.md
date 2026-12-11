@@ -1,5 +1,7 @@
 # Classroom simulation: a teacher agent and three student personas
 
+**Easiest way to use it:** open [srl.gnsiva.org/simulation](https://srl.gnsiva.org/simulation), press Start and watch it live. The page runs the simulation as a background Cloudflare Workflow (`worker/sim/`) and anyone can watch past runs. The command line below runs the same engine (`shared/sim/`) from your own machine.
+
 This folder tests the app the way a class would use it. Claude plays a teacher and three students, and they use the live app only through its normal API, the same way a browser does.
 
 1. **Teacher agent** creates a class, designs open questions in any subject (success criteria, thinking moves and a starting support level) and posts them.
@@ -12,15 +14,15 @@ This folder tests the app the way a class would use it. Claude plays a teacher a
 | **Ava**: average, sometimes gives up | Moderate efficacy, wants to meet the criteria, a little overconfident | Handles concrete moves, stalls on abstract ones and sometimes skips, occasional hints, effort attributions |
 | **Rin**: keeps changing their thinking and pushing forward | Mastery goal, curious, revises openly | Visible changes of position, no skips, deliberate hints, strategy attributions, a specific plan that shapes the next session |
 
-The profiles are in [`personas.ts`](personas.ts) and are built from the constructs the app measures: self-efficacy, goal orientation, help-seeking, persistence, calibration, attribution and self-reaction. Each agent also writes down private "inner thoughts" at every step. These go in the transcripts, so a researcher can see *why* a persona skipped, asked for a hint or gave up.
+The profiles are in [`shared/sim/personas.ts`](../shared/sim/personas.ts) and are built from the constructs the app measures: self-efficacy, goal orientation, help-seeking, persistence, calibration, attribution and self-reaction. Each agent also writes a line of inner monologue at every step. These go in the transcripts, so a researcher can see *why* a persona skipped, asked for a hint or gave up.
 
 Small random "bad moments" (tired, distracted, stuck) are injected now and then. How often depends on the persona, so runs are not identical. Use `--seed` to repeat a run.
 
 ## Run it
 
 ```bash
-cd sim
-npm install
+npm install            # in the repo root
+cd sim && npm install
 export ANTHROPIC_API_KEY=sk-ant-...        # or: ant auth login
 
 # Against the live app (the teacher sets 2 tasks; 3 students x 2 cycles)
@@ -31,6 +33,8 @@ npx tsx run.ts --url https://srl.gnsiva.org --admin-code <ADMIN_CODE> --wait
 ```
 
 Useful options: `--subjects "Biology,Economics"`, `--tasks 3`, `--students defensive,persistent`, `--cycles 3`, `--level 1`, `--apply-levels` (let the teacher set each student's next level in the app), `--class CODE --teacher-key KEY` (run the students on a real class's existing tasks). All options are listed at the top of [`run.ts`](run.ts).
+
+On the website, runs are limited to one at a time and `SIM_DAILY_LIMIT` (default 10) per 24 hours, because each one spends API credit. Set `SIM_MODEL` in `wrangler.jsonc` to use a cheaper model for the agents.
 
 `--offline` swaps in canned behaviour with no AI calls. It only checks that the run completes against a local app in `COACH_MODE=mock`. It is not a simulation.
 
@@ -45,7 +49,7 @@ The agents use `claude-opus-5-5` by default. Set `SIM_MODEL` to change it, e.g. 
 Each run writes `sim-output/<timestamp>/` (ignored by git):
 
 - `REPORT.md`: the tasks, a table of SRL indicators per student and session, what each persona was designed to show, and the teacher's review
-- `Kai-cycle1.md` etc.: the full transcript of each cycle (coach turns, the student's replies and private thinking, check-ins, self-assessment against the coach's view, attribution and plan)
+- `Kai.md` etc.: the full transcript of each student's sessions (coach turns, the student's replies and inner monologue, check-ins, self-assessment against the coach's view, attribution and plan)
 - `cycles.csv`, `events.csv`: the app's own teacher exports for the simulated class
 - `raw.json`: everything as data
 

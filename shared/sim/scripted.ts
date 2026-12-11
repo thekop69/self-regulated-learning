@@ -1,10 +1,10 @@
 // Offline "brains" with canned, persona-shaped behaviour and no AI calls.
 // Use them (--offline) to check the plumbing against a local app in mock-coach
 // mode. They are NOT the simulation: real runs use the Claude-driven brains.
-import type { StudentBrain, View } from "./student.ts";
-import type { TaskDesignT, ReviewT } from "./teacher.ts";
-import type { PersonaKey } from "./personas.ts";
-import type { FullCycle } from "./api.ts";
+import type { View, TaskDesignT, ReviewT } from "./agents";
+import type { Brains } from "./engine";
+import type { PersonaKey } from "./personas";
+import type { SimCycle } from "./client";
 
 type Style = { conf: number; goal: "mastery" | "performance" | "completion"; giveUpAfter: number; hintAt: number; long: boolean; attribution: "ability" | "effort" | "strategy" };
 const STYLE: Record<PersonaKey, Style> = {
@@ -17,12 +17,12 @@ function done(v: View) {
   return v.fc?.cycle.done_moves.length ?? 0;
 }
 
-export function scriptedBrain(key: PersonaKey): StudentBrain {
-  const s = STYLE[key];
+function scriptedStudent(): Brains["student"] {
   return {
     async forethought(v) {
+      const key = v.persona.key, s = STYLE[key];
       return {
-        inner_thought: "(scripted)",
+        thought: "(scripted)",
         restated_task: `I need to answer: ${v.task.question}`,
         goal: s.goal === "mastery" ? "Work out what I really think and why" : s.goal === "performance" ? "Meet all the criteria" : "Just finish it",
         goal_type: s.goal,
@@ -34,15 +34,17 @@ export function scriptedBrain(key: PersonaKey): StudentBrain {
       };
     },
     async step(v) {
+      const key = v.persona.key, s = STYLE[key];
       const move = v.fc!.cycle.current_move;
-      if (move !== "initial" && done(v) >= s.giveUpAfter) return { inner_thought: "(scripted) done with this", action: "give_up", text: "", frustration: 8 };
-      if (move !== "initial" && v.stuckOnMove === s.hintAt) return { inner_thought: "(scripted) need a nudge", action: "hint", text: "", frustration: 4 };
+      if (move !== "initial" && done(v) >= s.giveUpAfter) return { thought: "(scripted) done with this", action: "give_up", text: "", frustration: 8 };
+      if (move !== "initial" && v.stuckOnMove === s.hintAt) return { thought: "(scripted) need a nudge", action: "hint", text: "", frustration: 4 };
       const text = s.long
         ? `On ${move}: my view is that it depends on the conditions, for example in one specific case the mechanism works because people respond to incentives, but in another it fails.`
         : "idk it depends";
-      return { inner_thought: "(scripted)", action: "respond", text, frustration: key === "defensive" ? 6 : 2 };
+      return { thought: "(scripted)", action: "respond", text, frustration: key === "defensive" ? 6 : 2 };
     },
-    async checkin() {
+    async checkin(v) {
+      const key = v.persona.key;
       return key === "defensive"
         ? { on_track: 1, effort: 2, feeling: "bored", need_help: false }
         : key === "average"
@@ -50,18 +52,21 @@ export function scriptedBrain(key: PersonaKey): StudentBrain {
           : { on_track: 3, effort: 5, feeling: "curious", need_help: false };
     },
     async choose(_v, options) {
-      return { inner_thought: "(scripted)", move: options[0] };
+      return { thought: "(scripted)", move: options[0] };
     },
     async final(v) {
-      return { inner_thought: "(scripted)", final_answer: s.long ? `Refined answer to "${v.task.question}": it holds only under specific conditions, which I tested.` : "it depends i guess" };
+      const s = STYLE[v.persona.key];
+      return { thought: "(scripted)", final_answer: s.long ? `Refined answer to "${v.task.question}": it holds only under specific conditions, which I tested.` : "it depends i guess" };
     },
     async assess(v) {
+      const key = v.persona.key, s = STYLE[key];
       const rating = key === "defensive" ? "met" : key === "average" ? "met" : "partly";
-      return { inner_thought: "(scripted)", self_assessment: v.task.criteria.map((criterion) => ({ criterion, rating, evidence: "(scripted)" })), confidence_post: s.conf };
+      return { thought: "(scripted)", self_assessment: v.task.criteria.map((criterion) => ({ criterion, rating, evidence: "(scripted)" })), confidence_post: s.conf };
     },
-    async reflect() {
+    async reflect(v) {
+      const key = v.persona.key, s = STYLE[key];
       return {
-        inner_thought: "(scripted)",
+        thought: "(scripted)",
         attribution: s.attribution,
         attribution_note: "(scripted)",
         satisfaction: s.conf,
@@ -71,7 +76,7 @@ export function scriptedBrain(key: PersonaKey): StudentBrain {
   };
 }
 
-export function scriptedTasks(): TaskDesignT {
+function scriptedTasks(): TaskDesignT {
   return {
     tasks: [
       {
@@ -98,7 +103,7 @@ export function scriptedTasks(): TaskDesignT {
   };
 }
 
-export function scriptedReview(byStudent: Record<string, FullCycle[]>): ReviewT {
+function scriptedReview(byStudent: Record<string, SimCycle[]>): ReviewT {
   return {
     students: Object.entries(byStudent).map(([nickname, cs]) => ({
       nickname,
@@ -110,5 +115,13 @@ export function scriptedReview(byStudent: Record<string, FullCycle[]>): ReviewT 
     })),
     class_summary: "(scripted review: run without --offline for a real teacher review)",
     app_feedback: "(scripted)",
+  };
+}
+
+/** Canned behaviour with no AI calls, for testing against a local app in mock-coach mode. */
+export function scriptedBrains(): Brains {
+  return {
+    student: scriptedStudent(),
+    teacher: { design: async () => scriptedTasks(), review: async (by) => scriptedReview(by) },
   };
 }

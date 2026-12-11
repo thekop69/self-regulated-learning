@@ -1,6 +1,7 @@
 name: Classroom simulation
 
-# Runs the teacher agent and the three student persona agents against the live app.
+# Runs the teacher agent and the three student persona agents against the live app from GitHub.
+# The same simulation can be started and watched live at https://srl.gnsiva.org/simulation.
 # Needs repository secrets ANTHROPIC_API_KEY and SIM_ADMIN_CODE (the app's ADMIN_CODE).
 on:
   workflow_dispatch:
@@ -33,7 +34,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci || npm install
+      - name: Install
+        run: (cd .. && npm ci) && (npm ci || npm install)
       - name: Run simulation
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

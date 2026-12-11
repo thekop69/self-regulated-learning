@@ -71,4 +71,6 @@ Student text is sent to Anthropic's API to generate questions; the default conse
 
 ## Classroom simulation
 
-[`sim/`](sim/README.md) has a teacher agent and three student persona agents (defensive and gives up; average and sometimes gives up; keeps revising and pushing forward). They use the app through its API, run full SRL cycles, and produce transcripts, the app's CSV exports and a teacher's review. Run it from the command line or from **Actions → Classroom simulation**.
+Open **/simulation** on the site (no login) to start a simulated class and watch it live. A teacher agent sets questions, and three student agents work through full SRL cycles with the real coach: Kai is defensive and gives up, Ava is average and sometimes gives up, and Rin keeps revising and pushing forward. The feed shows each coach question and student reply, the students' inner monologue, check-ins and reflections, then the teacher's review. Runs execute as a Cloudflare Workflow (`worker/sim/`) on the shared engine in `shared/sim/`. They are limited to one at a time and `SIM_DAILY_LIMIT` per day. The same engine runs from the command line or GitHub Actions: see [`sim/README.md`](sim/README.md).
+
+After pulling this change, run `npm run db:migrate:remote` once before `npm run deploy` (it adds the simulation tables).
