@@ -44,6 +44,7 @@ jobs:
           STUDENTS: ${{ inputs.students }}
           ADMIN_CODE: ${{ secrets.SIM_ADMIN_CODE }}
         run: |
+          set -o pipefail
           args=(--url "$URL" --tasks "$TASKS" --students "$STUDENTS" --wait --out sim-output/run)
           [ -n "$ADMIN_CODE" ] && args+=(--admin-code "$ADMIN_CODE")
           [ -n "$SUBJECTS" ] && args+=(--subjects "$SUBJECTS")

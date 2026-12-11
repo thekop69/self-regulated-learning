@@ -173,6 +173,13 @@ export const llmBrain: StudentBrain = {
 
 // ---- Harness: one full SRL cycle through the real API ----
 
+/** Fit model text to the app's field limits (the app rejects the whole request otherwise). */
+export function fit(text: string | undefined, min: number, max: number, pad = "(no more to say)"): string {
+  let t = (text ?? "").trim();
+  if (t.length < min) t = (t ? `${t} ${pad}` : pad).padEnd(min, ".");
+  return t.length > max ? t.slice(0, max - 1).trimEnd() + "…" : t;
+}
+
 export interface CycleLog {
   persona: string;
   taskTitle: string;
@@ -201,7 +208,16 @@ export async function runCycle(opts: {
   // Forethought
   const plan = await brain.forethought(v);
   const planned = plan.planned_moves.filter((m) => task.moves.includes(m));
-  await api.forethought(id, { ...plan, planned_moves: planned.length ? planned : task.moves, inner_thought: undefined });
+  await api.forethought(id, {
+    restated_task: fit(plan.restated_task, 5, 1000, "the question"),
+    goal: fit(plan.goal, 3, 500, "finish"),
+    goal_type: plan.goal_type,
+    planned_moves: planned.length ? planned : task.moves,
+    strategy_plan: fit(plan.strategy_plan, 0, 500, ""),
+    confidence_pre: plan.confidence_pre,
+    interest_pre: plan.interest_pre,
+    predicted_criteria: Math.min(plan.predicted_criteria, 10),
+  });
   v.innerLog.push(plan.inner_thought);
   record("forethought", plan);
   say(`  plan: conf ${plan.confidence_pre}, ${plan.goal_type}, predicts ${plan.predicted_criteria}`);
@@ -239,7 +255,7 @@ export async function runCycle(opts: {
     const action = move === "initial" ? "respond" : s.action;
     if (action === "respond") {
       const before = v.fc.cycle.done_moves.length;
-      v.fc = await api.respond(id, s.text.trim() || "idk");
+      v.fc = await api.respond(id, fit(s.text, 1, 3000, "idk"));
       responses++;
       const advanced = v.fc.cycle.current_move !== move || v.fc.cycle.done_moves.length > before;
       v.stuckOnMove = advanced ? 0 : v.stuckOnMove + 1;
@@ -270,7 +286,7 @@ export async function runCycle(opts: {
 
   // Self-reflection
   const fin = await brain.final(v);
-  const answer = fin.final_answer.trim().length >= 10 ? fin.final_answer : `${fin.final_answer.trim()} (that's it)`;
+  const answer = fit(fin.final_answer, 10, 4000, "(that's it)");
   await api.final(id, answer);
   v.innerLog.push(fin.inner_thought);
   record("final", fin);
@@ -280,14 +296,19 @@ export async function runCycle(opts: {
   const crits = task.criteria;
   const sa = crits.map((criterion, i) => {
     const m = as.self_assessment.find((x) => x.criterion === criterion) ?? as.self_assessment[i];
-    return { criterion, rating: m?.rating ?? "not_yet", evidence: m?.evidence || "-" };
+    return { criterion, rating: m?.rating ?? "not_yet", evidence: fit(m?.evidence, 1, 1000, "-") };
   });
   v.fc = await api.assess(id, { self_assessment: sa, confidence_post: as.confidence_post });
   v.innerLog.push(as.inner_thought);
   record("assess", as);
 
   const rf = await brain.reflect(v);
-  const done = await api.reflect(id, { attribution: rf.attribution, attribution_note: rf.attribution_note, satisfaction: rf.satisfaction, next_strategy: rf.next_strategy });
+  const done = await api.reflect(id, {
+    attribution: rf.attribution,
+    attribution_note: fit(rf.attribution_note, 0, 1000, ""),
+    satisfaction: rf.satisfaction,
+    next_strategy: fit(rf.next_strategy, 5, 500, "dunno"),
+  });
   record("reflect", rf);
   say(`  reflect: ${rf.attribution}, satisfaction ${rf.satisfaction}, next: ${rf.next_strategy.slice(0, 60)}`);
   out.final = await api.get(id);

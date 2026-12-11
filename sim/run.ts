@@ -21,7 +21,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { StudentApi, TeacherApi, type FullCycle, type Task } from "./api.ts";
 import { PERSONAS, type PersonaKey } from "./personas.ts";
-import { llmBrain, runCycle, type CycleLog } from "./student.ts";
+import { fit, llmBrain, runCycle, type CycleLog } from "./student.ts";
 import { designTasks, reviewClass, type ReviewT, type TaskDesignT } from "./teacher.ts";
 import { scriptedBrain, scriptedReview, scriptedTasks } from "./scripted.ts";
 import { MODEL } from "./llm.ts";
@@ -88,7 +88,14 @@ if (a.class && a["teacher-key"]) {
   design = offline ? scriptedTasks() : await designTasks({ count: Number(a.tasks), subjects: a.subjects?.split(",").map((s) => s.trim()) });
   for (const t of design.tasks) {
     const { rationale: _r, source_text, ...rest } = t;
-    await teacher.createTask({ ...rest, ...(source_text.trim() ? { source_text } : {}) });
+    await teacher.createTask({
+      title: fit(rest.title, 1, 120),
+      subject: fit(rest.subject, 1, 80),
+      question: fit(rest.question, 5, 1000),
+      criteria: rest.criteria.slice(0, 6).map((c) => fit(c, 1, 300)),
+      moves: rest.moves.length >= 2 ? rest.moves : ["clarify", "refine"],
+      ...(source_text.trim() ? { source_text: fit(source_text, 0, 8000) } : {}),
+    });
     log(`Teacher: set "${t.title}" (${t.subject}) moves=${t.moves.join(",")}`);
   }
   tasks = (await teacher.classView()).tasks;
@@ -103,6 +110,7 @@ const nCycles = a.cycles ? Number(a.cycles) : tasks.length;
 const rand = mulberry32(Number(a.seed));
 const keys = a.students!.split(",").map((s) => s.trim()) as PersonaKey[];
 const logs: Record<string, CycleLog[]> = {};
+const failures: string[] = [];
 const studentIds: Record<string, string> = {};
 await Promise.all(
   keys.map(async (key) => {
@@ -120,7 +128,15 @@ await Promise.all(
       const task = tasks[i % tasks.length];
       const p = (s: string) => log(`${persona.nickname} #${i + 1}${s.startsWith("  ") ? "" : " "}${s}`);
       p(` starts "${task.title}"`);
-      const cl = await runCycle({ api, persona, brain, task, memory, rand, log: p });
+      let cl: CycleLog;
+      try {
+        cl = await runCycle({ api, persona, brain, task, memory, rand, log: p });
+      } catch (e) {
+        const m = `${persona.nickname} cycle ${i + 1} stopped: ${(e as Error).message}`;
+        console.error(m);
+        failures.push(m);
+        break;
+      }
       logs[key].push(cl);
       await writeFile(`${outDir}/${persona.nickname}-cycle${i + 1}.md`, renderCycle(persona, cl));
       const r = cl.events.find((e) => e.step === "reflect")?.data as any;
@@ -131,7 +147,8 @@ await Promise.all(
 
 // 3. Teacher reviews
 const byStudent: Record<string, FullCycle[]> = {};
-for (const key of keys) byStudent[PERSONAS[key].nickname] = await Promise.all(logs[key].map((l) => teacher.cycle(l.cycleId)));
+for (const key of keys) byStudent[PERSONAS[key].nickname] = await Promise.all((logs[key] ?? []).map((l) => teacher.cycle(l.cycleId)));
+if (!Object.values(byStudent).some((c) => c.length)) throw new Error(`No cycle completed.\n${failures.join("\n")}`);
 const review: ReviewT = offline ? scriptedReview(byStudent) : await reviewClass(byStudent);
 if (a["apply-levels"]) {
   for (const s of review.students) if (studentIds[s.nickname]) await teacher.setStudentLevel(studentIds[s.nickname], s.recommended_level);
@@ -140,5 +157,7 @@ if (a["apply-levels"]) {
 await writeFile(`${outDir}/cycles.csv`, await teacher.exportCsv("cycles"));
 await writeFile(`${outDir}/events.csv`, await teacher.exportCsv("events"));
 await writeFile(`${outDir}/raw.json`, JSON.stringify({ classCode: teacher.code, design, logs, review }, null, 1));
-await writeFile(`${outDir}/REPORT.md`, renderReport({ url: a.url!, classCode: teacher.code, model: offline ? "offline (scripted)" : MODEL, design, tasks, keys, byStudent, logs, review }));
+const failNote = failures.length ? `\n\n## Cycles that did not finish\n${failures.map((f) => `- ${f}`).join("\n")}\n` : "";
+await writeFile(`${outDir}/REPORT.md`, renderReport({ url: a.url!, classCode: teacher.code, model: offline ? "offline (scripted)" : MODEL, design, tasks, keys, byStudent, logs, review }) + failNote);
+if (failures.length) console.error(`Some cycles did not finish:\n${failures.join("\n")}`);
 log(`Done. Class ${teacher.code} (teacher key ${teacher.teacherKey}, not saved in the report). Report: ${outDir}/REPORT.md`);
