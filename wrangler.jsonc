@@ -14,10 +14,12 @@
       "binding": "DB",
       "database_name": "srl-coach",
       // Replace with the id printed by: npx wrangler d1 create srl-coach
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "3a6f9fe5-da2d-4132-ac96-02402edb587a",
       "migrations_dir": "migrations"
     }
   ],
+  "workers_dev": true,
+  "routes": [{ "pattern": "srl.gnsiva.org", "custom_domain": true }],
   "vars": {
     "MODEL": "claude-opus-5-5"
   },
