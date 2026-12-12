@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { getMove, LEVELS } from "../../shared/moves";
 import type { TurnView } from "../types";
 
@@ -41,25 +41,32 @@ export function Scale({
 }
 
 const PHASES = [
-  { key: "forethought", name: "Plan", sub: "Forethought" },
-  { key: "performance", name: "Think", sub: "Performance" },
-  { key: "reflection", name: "Reflect", sub: "Self-reflection" },
+  { key: "forethought", name: "Plan", sub: "Forethought", what: "Decide what the question is asking, set your goal and plan your thinking steps." },
+  { key: "performance", name: "Think", sub: "Performance", what: "Work through your thinking steps one at a time, talking with the coach." },
+  { key: "reflection", name: "Reflect", sub: "Self-reflection", what: "Judge your own answer, compare with the coach, and plan for next time." },
 ];
 
 export function PhaseStepper({ status }: { status: string }) {
   const idx = status === "done" ? 3 : PHASES.findIndex((p) => p.key === status);
+  const here = PHASES[idx];
   return (
-    <ol className="stepper">
-      {PHASES.map((p, i) => (
-        <li key={p.key} className={i < idx ? "done" : i === idx ? "current" : ""}>
-          <span className="dot">{i < idx ? "✓" : i + 1}</span>
-          <span>
-            <strong>{p.name}</strong>
-            <small>{p.sub}</small>
-          </span>
-        </li>
-      ))}
-    </ol>
+    <div className="stepper-wrap">
+      <ol className="stepper">
+        {PHASES.map((p, i) => (
+          <li key={p.key} className={i < idx ? "done" : i === idx ? "current" : ""} aria-current={i === idx ? "step" : undefined}>
+            <span className="dot">{i < idx ? "✓" : i + 1}</span>
+            <span>
+              <strong>
+                {p.name}
+                {i === idx && <span className="you-are-here"> · you are here</span>}
+              </strong>
+              <small>{p.sub}</small>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="stage-note">{here ? <><strong>Stage {idx + 1} of 3: {here.name}.</strong> {here.what}</> : <strong>All three stages done.</strong>}</p>
+    </div>
   );
 }
 
@@ -78,7 +85,21 @@ export function slotName(slot: string) {
   return getMove(slot)?.name ?? slot;
 }
 
-export function MapPanel({ slots, map, current, skipped, title = "Your thinking map" }: { slots: string[]; map: Record<string, string>; current?: string | null; skipped?: string[]; title?: string }) {
+export function MapPanel({
+  slots,
+  map,
+  current,
+  skipped,
+  numbered,
+  title = "Your thinking map",
+}: {
+  slots: string[];
+  map: Record<string, string>;
+  current?: string | null;
+  skipped?: string[];
+  numbered?: boolean;
+  title?: string;
+}) {
   const filled = slots.filter((s) => map[s]).length;
   return (
     <aside className="map">
@@ -89,9 +110,13 @@ export function MapPanel({ slots, map, current, skipped, title = "Your thinking 
         </span>
       </div>
       <p className="muted small">Every line is the student's own words.</p>
-      {slots.map((s) => (
+      {slots.map((s, i) => (
         <div key={s} className={`slot ${map[s] ? "filled" : "empty"} ${current === s ? "current" : ""} ${skipped?.includes(s) ? "skipped" : ""}`}>
-          <div className="slot-name">{slotName(s)}</div>
+          <div className="slot-name">
+            {numbered && `Step ${i + 1} · `}
+            {slotName(s)}
+            {current === s && <span className="slot-now"> · now</span>}
+          </div>
           <div className="slot-body">{map[s] ?? (current === s ? "Working on this now…" : "Still to do")}</div>
         </div>
       ))}
@@ -99,13 +124,31 @@ export function MapPanel({ slots, map, current, skipped, title = "Your thinking 
   );
 }
 
-export function TurnBubble({ turn, showTeacherNote }: { turn: TurnView; showTeacherNote?: boolean }) {
+/** Who said it: a small name line above each message, so nobody has to decode the colours. */
+function Speaker({ who, side, extra }: { who: "student" | "coach"; side?: "left" | "right"; extra?: string }) {
+  return (
+    <div className={`speaker ${who} ${side ?? (who === "student" ? "right" : "left")}`}>
+      <span className="avatar" aria-hidden="true">
+        {who === "coach" ? "C" : "✎"}
+      </span>
+      <span className="speaker-name">{extra}</span>
+    </div>
+  );
+}
+
+export function TurnBubble({ turn, showTeacherNote, studentName = "Student" }: { turn: TurnView; showTeacherNote?: boolean; studentName?: string }) {
   if (turn.role === "student") {
-    return <div className="bubble student">{turn.content}</div>;
+    return (
+      <div className="bubble-wrap right">
+        <Speaker who="student" extra={studentName} />
+        <div className="bubble student">{turn.content}</div>
+      </div>
+    );
   }
   if (turn.role === "coach") {
     return (
       <div className="bubble-wrap">
+        <Speaker who="coach" extra="Coach" />
         <div className={`bubble coach ${turn.meta.kind === "question" ? "question" : ""}`}>
           {turn.meta.move_satisfied && turn.move !== "initial" && <span className="tick">✓ </span>}
           {turn.content}
@@ -117,24 +160,71 @@ export function TurnBubble({ turn, showTeacherNote }: { turn: TurnView; showTeac
   const kind = turn.meta.kind;
   const move = turn.move ? getMove(turn.move) : undefined;
   return (
-    <div className={`card-turn kind-${kind}`}>
-      {move && kind !== "hint" && kind !== "skipped" && <div className="card-label">{move.name}</div>}
-      {kind === "hint" && <div className="card-label">Hint {turn.meta.rung} of 3</div>}
-      <div>{turn.content}</div>
-      {kind === "example" && turn.meta.example && (
-        <div className="example">
-          <div className="muted small">Worked example on a different question</div>
-          <div>
-            <em>Claim:</em> {turn.meta.example.claim}
+    <div className="bubble-wrap card-wrap">
+      <Speaker who="coach" extra="Coach" />
+      <div className={`card-turn kind-${kind}`}>
+        {move && kind !== "hint" && kind !== "skipped" && <div className="card-label">{move.name}</div>}
+        {kind === "hint" && <div className="card-label">Hint {turn.meta.rung} of 3</div>}
+        <div>{turn.content}</div>
+        {kind === "example" && turn.meta.example && (
+          <div className="example">
+            <div className="muted small">Worked example on a different question</div>
+            <div>
+              <em>Claim:</em> {turn.meta.example.claim}
+            </div>
+            <div>
+              <em>This move:</em> {turn.meta.example.answer}
+            </div>
           </div>
-          <div>
-            <em>This move:</em> {turn.meta.example.answer}
-          </div>
-        </div>
-      )}
-      {kind === "why" && turn.meta.why && <div className="muted small why">Why this matters: {turn.meta.why}</div>}
+        )}
+        {kind === "why" && turn.meta.why && <div className="muted small why">Why this matters: {turn.meta.why}</div>}
+      </div>
     </div>
   );
+}
+
+/** Which thinking step a turn belongs to ("initial", a move key, or "final"); null if it doesn't start or belong to one. */
+function stepOf(t: TurnView): string | null {
+  if (t.move) return t.move;
+  if (t.meta.kind === "final") return "final";
+  return null;
+}
+
+/**
+ * The whole conversation, with a clear "Step 2 of 6: Find the assumption" divider wherever a new thinking step starts.
+ * Steps are numbered in the order the student actually met them (at level 4 they choose the order).
+ */
+export function Transcript({ turns, slots, studentName, showTeacherNote }: { turns: TurnView[]; slots: string[]; studentName?: string; showTeacherNote?: boolean }) {
+  const order = stepOrder(turns, slots);
+  let prev: string | null = null;
+  const out: React.ReactNode[] = [];
+  for (const t of turns) {
+    const s = stepOf(t);
+    if (s && s !== prev && order.includes(s)) {
+      out.push(
+        <div className="step-divider" key={`step-${t.id}`}>
+          <span>
+            Step {order.indexOf(s) + 1} of {slots.length}: {slotName(s)}
+          </span>
+        </div>,
+      );
+      prev = s;
+    }
+    out.push(<TurnBubble key={t.id} turn={t} showTeacherNote={showTeacherNote} studentName={studentName} />);
+  }
+  return <>{out}</>;
+}
+
+/** Steps in the order the student reaches them: those already started first, then the rest as planned. */
+export function stepOrder(turns: TurnView[], slots: string[]) {
+  const seen: string[] = [];
+  for (const t of turns) {
+    const s = stepOf(t);
+    if (s && slots.includes(s) && !seen.includes(s)) seen.push(s);
+  }
+  const rest = slots.filter((s) => !seen.includes(s) && s !== "final");
+  const order = [...seen.filter((s) => s !== "final"), ...rest, "final"];
+  return order.filter((s) => slots.includes(s));
 }
 
 export function ErrorNote({ error }: { error: string | null }) {

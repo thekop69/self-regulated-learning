@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { student } from "../api";
 import { Link, navigate } from "../router";
-import { ErrorNote, LevelBadge, MapPanel, PhaseStepper, Scale, Spinner, TurnBubble, slotName } from "../components/ui";
+import { ErrorNote, LevelBadge, MapPanel, PhaseStepper, Scale, Spinner, Transcript, slotName, stepOrder } from "../components/ui";
 import { ATTRIBUTIONS, GOAL_TYPES, getMove, type MoveKey } from "../../shared/moves";
 import type { FullCycle, SelfAssessmentItem } from "../types";
 
@@ -218,6 +218,7 @@ function Performance({ data, setData }: { data: FullCycle; setData: (d: FullCycl
   const hintsOnMove = data.hints.filter((h) => h.move === current).length;
   const isMove = !!getMove(current);
   const slots = ["initial", ...cycle.planned_moves, "final"];
+  const order = stepOrder(turns, slots);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -275,9 +276,7 @@ function Performance({ data, setData }: { data: FullCycle; setData: (d: FullCycl
           </div>
         )}
         <div className="chat">
-          {turns.map((t) => (
-            <TurnBubble key={t.id} turn={t} />
-          ))}
+          <Transcript turns={turns} slots={slots} studentName="You" />
           {current === "choose" && lastCard?.meta.options && (
             <div className="choose">
               {lastCard.meta.options.map((m) => {
@@ -295,6 +294,7 @@ function Performance({ data, setData }: { data: FullCycle; setData: (d: FullCycl
           <div ref={bottom} />
         </div>
         <ErrorNote error={error} />
+        <NowStep current={current} order={order} />
 
         {current === "final" ? (
           <div className="final-box">
@@ -351,7 +351,7 @@ function Performance({ data, setData }: { data: FullCycle; setData: (d: FullCycl
           </div>
         ) : null}
       </div>
-      <MapPanel slots={slots} map={map} current={current} skipped={cycle.skipped_moves} />
+      <MapPanel slots={order} map={map} current={current} skipped={cycle.skipped_moves} numbered />
       {showCheckin && (
         <Checkin
           goal={cycle.goal}
@@ -366,6 +366,40 @@ function Performance({ data, setData }: { data: FullCycle; setData: (d: FullCycl
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** A plain-words banner over the answer box: which step this is, and what to do in it. */
+function NowStep({ current, order }: { current: string; order: string[] }) {
+  if (current === "choose") {
+    return (
+      <div className="now-step">
+        <div className="now-step-head">Choose your next step</div>
+        <div>Pick the thinking move you think will help your answer most. It's your call.</div>
+      </div>
+    );
+  }
+  const i = order.indexOf(current);
+  if (i < 0) return null;
+  const mv = getMove(current);
+  const what =
+    current === "initial"
+      ? "Write your first answer to the question in a sentence or two. It doesn't need to be perfect."
+      : current === "final"
+        ? "Use your thinking map to write your final answer in your own words."
+        : mv?.instruction;
+  return (
+    <div className="now-step">
+      <div className="now-step-head">
+        You are on step {i + 1} of {order.length}: {slotName(current)}
+      </div>
+      <div className="steps-bar" aria-hidden="true">
+        {order.map((s, j) => (
+          <span key={s} className={j < i ? "done" : j === i ? "current" : ""} />
+        ))}
+      </div>
+      {what && <div>{what}</div>}
     </div>
   );
 }
