@@ -53,7 +53,9 @@ npm run deploy
 
 Then open the URL Wrangler prints, go to **I'm a teacher**, create a class, and add a question. Students join at `/join` with the class code.
 
-To deploy automatically on every push, connect this repository in the Cloudflare dashboard (Workers & Pages → Create → Import a repository) with build command `npm run build` and deploy command `npx wrangler deploy`, and add the two secrets there.
+**This repository is connected to Cloudflare Workers Builds (since 2026-12-12): every merge to `main` builds and deploys `srl-coach` automatically, so there is no need to deploy by hand.** D1 migrations are not run by the build: after a PR that adds a file under `migrations/`, run `npm run db:migrate:remote` once.
+
+To set this up again elsewhere, connect the repository in the Cloudflare dashboard (Workers & Pages → Create → Import a repository) with build command `npm run build` and deploy command `npx wrangler deploy`, and add the two secrets there.
 
 ## Research use
 
