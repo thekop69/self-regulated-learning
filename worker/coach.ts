@@ -97,8 +97,10 @@ export class Coach {
   constructor(
     apiKey: string,
     private model: string,
+    /** Set only inside a simulation, which counts its outgoing requests. */
+    fetchImpl?: typeof fetch,
   ) {
-    this.client = new Anthropic({ apiKey });
+    this.client = new Anthropic({ apiKey, ...(fetchImpl ? { fetch: fetchImpl, maxRetries: 1 } : {}) });
   }
 
   private async call<T extends z.ZodType>(schema: T, user: string, effort: "low" | "medium"): Promise<z.infer<T>> {

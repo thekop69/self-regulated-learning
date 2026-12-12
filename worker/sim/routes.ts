@@ -14,6 +14,7 @@ interface RunRow {
   class_code: string | null;
   summary: string | null;
   error: string | null;
+  instance_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -71,7 +72,8 @@ sim.get("/runs/:id", async (c) => {
   // A run whose workflow died without reporting shows as stalled rather than running forever.
   if ((r.status === "running" || r.status === "queued") && c.env.SIM_WORKFLOW) {
     try {
-      const st = await (await c.env.SIM_WORKFLOW.get(r.id)).status();
+      // A long run is a chain of Workflow instances; instance_id names the current one.
+      const st = await (await c.env.SIM_WORKFLOW.get(r.instance_id ?? r.id)).status();
       if (st.status === "errored" || st.status === "terminated") {
         const msg = st.error?.message ?? `The run ${st.status}.`;
         await c.env.DB.prepare("UPDATE sim_runs SET status = 'failed', error = ?, updated_at = datetime('now') WHERE id = ?").bind(msg, r.id).run();

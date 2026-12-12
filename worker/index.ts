@@ -21,6 +21,12 @@ export interface Env {
   SIM_MODEL?: string;
   /** Most simulations that can be started in 24 hours (default 10). */
   SIM_DAILY_LIMIT?: string;
+  /** Most model requests one simulation Workflow instance makes before handing over to a fresh one (default 40; the Free plan allows 50). */
+  SIM_CALL_BUDGET?: string;
+  /** Most new steps one simulation Workflow instance runs before handing over (default 200). */
+  SIM_MAX_STEPS?: string;
+  /** Not a binding: set by the simulation Workflow so the coach's requests are counted too. */
+  SIM_FETCH?: typeof fetch;
 }
 
 type AppEnv = { Bindings: Env; Variables: { student: StudentRow; klass: ClassRow } };
@@ -126,7 +132,7 @@ const db = (c: Ctx) => c.env.DB;
 const coach = (c: Ctx): Pick<Coach, "respond" | "hint" | "assess"> => {
   if (c.env.COACH_MODE === "mock") return new MockCoach();
   if (!c.env.ANTHROPIC_API_KEY) throw new HttpError(503, "The AI coach isn't configured yet (missing ANTHROPIC_API_KEY).");
-  return new Coach(c.env.ANTHROPIC_API_KEY, c.env.MODEL || "claude-opus-5-5");
+  return new Coach(c.env.ANTHROPIC_API_KEY, c.env.MODEL || "claude-opus-5-5", c.env.SIM_FETCH);
 };
 
 function taskContext(t: TaskRow): TaskContext {
