@@ -47,6 +47,21 @@ export interface SimOptions {
   context?: string;
 }
 
+/**
+ * Thrown by a `step` when this process should stop and let a fresh one carry on
+ * (a Cloudflare Workflow instance near its request limit). Not a failure.
+ */
+export class HandoffError extends Error {
+  constructor(
+    message: string,
+    /** A step that failed and should be tried once more by the next instance. */
+    public retry?: string,
+  ) {
+    super(message);
+    this.name = "HandoffError";
+  }
+}
+
 export type EmitFn = (key: string, actor: string, kind: string, data: unknown) => Promise<void>;
 export type StepFn = <T>(name: string, fn: () => Promise<T>) => Promise<T>;
 
@@ -171,7 +186,9 @@ export async function runSimulation(deps: {
   // ---- 2. Students work, in parallel ----
   const cycles: Record<string, SimCycle[]> = {};
   const decisions: SimResult["decisions"] = {};
-  await Promise.all(
+  // allSettled, not all: on a hand-off every student finishes the step it is in,
+  // so the next instance never repeats an action that is still in flight here.
+  const settled = await Promise.allSettled(
     opts.personas.map(async (key, idx) => {
       const persona = PERSONAS[key];
       const nick = persona.nickname;
@@ -196,6 +213,7 @@ export async function runSimulation(deps: {
           memory.push(`Session ${i + 1} ("${task.title}"): put it down to ${fc.cycle.attribution}, satisfaction ${fc.cycle.satisfaction}/5.`);
         }
       } catch (e) {
+        if (e instanceof HandoffError) throw e;
         const m = `${nick} stopped: ${(e as Error).message}`;
         failures.push(m);
         await step(`${nick}:failed`, async () => {
@@ -205,6 +223,7 @@ export async function runSimulation(deps: {
       }
     }),
   );
+  for (const r of settled) if (r.status === "rejected") throw r.reason;
 
   // ---- 3. Teacher reviews ----
   let review: ReviewT | null = null;

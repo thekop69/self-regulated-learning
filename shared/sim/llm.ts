@@ -10,8 +10,17 @@ export class RefusalError extends Error {
   }
 }
 
-export function makeAsk(opts: { apiKey?: string; model?: string; effort?: "low" | "medium" | "high" }): Ask {
-  const client = new Anthropic(opts.apiKey ? { apiKey: opts.apiKey } : {});
+export function makeAsk(opts: {
+  apiKey?: string;
+  model?: string;
+  effort?: "low" | "medium" | "high";
+  /** Used in a Workflow to count outgoing requests; also lowers the SDK's retries to 1. */
+  fetch?: typeof fetch;
+}): Ask {
+  const client = new Anthropic({
+    ...(opts.apiKey ? { apiKey: opts.apiKey } : {}),
+    ...(opts.fetch ? { fetch: opts.fetch, maxRetries: 1 } : {}),
+  });
   const model = opts.model ?? "claude-opus-5-5";
   const effort = opts.effort ?? "medium";
   return async <S extends z.ZodType>(a: { system: string; prompt: string; schema: S; label: string }) => {
