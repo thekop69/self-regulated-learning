@@ -152,7 +152,7 @@ app.get("/api/health", (c) => c.json({ ok: true }));
 
 app.post("/api/classes", async (c) => {
   const body = z.object({ name: z.string().trim().min(1).max(100), admin_code: z.string().optional() }).parse(await c.req.json());
-  if (c.env.ADMIN_CODE && body.admin_code !== c.env.ADMIN_CODE) throw new HttpError(403, "That setup code isn't right.");
+  // Anyone can create a class: this is a prototype to try out (Siva, 2026-12-12). admin_code is still accepted and ignored so older clients keep working.
   const id = crypto.randomUUID();
   const teacherKey = randomToken();
   let code = randomCode(6);
