@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getTeacher, publicApi, setTeacher, studentLink, takeTeacherLinkFromUrl, teacher, teacherLink } from "../api";
 import { Link } from "../router";
-import { CopyLink, ErrorNote, MapPanel, Spinner, TurnBubble } from "../components/ui";
+import { CopyLink, ErrorNote, MapPanel, Spinner, Transcript } from "../components/ui";
 import { LEVELS, MOVES } from "../../shared/moves";
 import type { Cycle, FullCycle, Measures, Task } from "../types";
 
@@ -500,9 +500,7 @@ function SessionDetail({ id, onBack }: { id: string; onBack: () => void }) {
       </div>
       <h3>Transcript</h3>
       <div className="chat">
-        {d.turns.map((t) => (
-          <TurnBubble key={t.id} turn={t} showTeacherNote />
-        ))}
+        <Transcript turns={d.turns} slots={slots} studentName={d.student?.nickname ?? "Student"} showTeacherNote />
       </div>
     </div>
   );

@@ -203,3 +203,29 @@ details summary { cursor: pointer; color: var(--accent); }
 .copy-row code.key { margin-top: 0; flex: 1; min-width: 220px; font-size: 0.95rem; }
 .links-panel { margin: 0.8rem 0 1rem; display: flex; flex-direction: column; gap: 14px; }
 .links-panel summary { cursor: pointer; font-weight: 600; }
+
+/* ---- Who is speaking, and which step we're on ---- */
+.bubble-wrap.right { align-items: flex-end; }
+.bubble-wrap.card-wrap { align-items: stretch; }
+.bubble-wrap .bubble { max-width: 85%; }
+.speaker { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+.speaker.right { flex-direction: row-reverse; }
+.speaker .avatar { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 0.72rem; color: #fff; }
+.speaker.coach .avatar { background: #8a6d1f; }
+.speaker.coach .speaker-name { color: #6b5410; }
+.speaker.student .avatar { background: var(--accent); }
+.speaker.student .speaker-name { color: var(--accent); }
+.step-divider { display: flex; align-items: center; gap: 10px; margin: 10px 0 2px; color: var(--ink); font-weight: 700; font-size: 0.9rem; }
+.step-divider::before, .step-divider::after { content: ""; flex: 1; border-top: 2px solid var(--line); }
+.step-divider span { background: var(--accent-soft); color: var(--accent); padding: 3px 12px; border-radius: 999px; }
+.now-step { background: var(--accent-soft); border: 1px solid #c9d9ea; border-radius: var(--radius); padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+.now-step-head { font-weight: 700; color: var(--accent); font-size: 1.02rem; }
+.steps-bar { display: flex; gap: 4px; }
+.steps-bar span { flex: 1; height: 6px; border-radius: 3px; background: #d6dde5; }
+.steps-bar span.done { background: var(--good); }
+.steps-bar span.current { background: var(--accent); }
+.stepper-wrap { margin: 16px 0; }
+.stepper-wrap .stepper { margin: 0 0 6px; }
+.stage-note { margin: 0; font-size: 0.95rem; }
+.you-are-here { font-weight: 600; color: var(--accent); font-size: 0.8rem; }
+.slot-now { color: var(--accent); }
