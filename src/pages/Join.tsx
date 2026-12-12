@@ -4,7 +4,8 @@ import { navigate } from "../router";
 import { ErrorNote } from "../components/ui";
 
 export function Join() {
-  const [code, setCode] = useState(new URLSearchParams(location.search).get("code") ?? "");
+  const fromLink = new URLSearchParams(location.search).get("code") ?? "";
+  const [code, setCode] = useState(fromLink.toUpperCase());
   const [klass, setKlass] = useState<{ name: string; consent_text: string } | null>(null);
   const [nickname, setNickname] = useState("");
   const [pin, setPin] = useState("");
@@ -45,16 +46,16 @@ export function Join() {
       <form onSubmit={submit} className="stack">
         <label>
           Class code
-          <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="e.g. K7M3QP" maxLength={10} autoFocus required />
+          <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="e.g. K7M3QP" maxLength={10} autoFocus={!fromLink} required />
         </label>
         {klass && <p className="ok">Class: {klass.name}</p>}
         <label>
           Nickname
-          <input value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={30} required placeholder="Not your full name" />
+          <input value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={30} required autoFocus={!!fromLink} placeholder="Not your full name" />
         </label>
         <label>
           4-digit PIN
-          <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" required placeholder="You'll use it to sign back in" />
+          <input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" required placeholder="Any 4 numbers. You'll use it to sign back in" />
         </label>
         {klass && (
           <div className="consent">

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { getMove, LEVELS } from "../../shared/moves";
 import type { TurnView } from "../types";
 
@@ -145,6 +146,32 @@ export function Spinner({ label }: { label: string }) {
   return (
     <div className="spinner" role="status">
       <span className="spin" /> {label}
+    </div>
+  );
+}
+
+/** A link shown in full with a big Copy button, for people who find selecting text fiddly. */
+export function CopyLink({ label, url, note }: { label: string; url: string; note?: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="copy-link">
+      <div className="copy-label">{label}</div>
+      <div className="copy-row">
+        <code className="key">{url}</code>
+        <button
+          type="button"
+          className="primary"
+          onClick={() => {
+            navigator.clipboard.writeText(url).then(() => {
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2500);
+            });
+          }}
+        >
+          {copied ? "Copied ✓" : "Copy link"}
+        </button>
+      </div>
+      {note && <div className="muted small">{note}</div>}
     </div>
   );
 }

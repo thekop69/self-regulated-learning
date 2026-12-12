@@ -195,3 +195,11 @@ details summary { cursor: pointer; color: var(--accent); }
   .sim-feed { height: 60vh; }
 }
 .topbar-link { margin-left: auto; }
+
+/* Copyable links (teacher sign-in link, student join link) */
+.copy-link { display: flex; flex-direction: column; gap: 6px; }
+.copy-label { font-weight: 600; }
+.copy-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.copy-row code.key { margin-top: 0; flex: 1; min-width: 220px; font-size: 0.95rem; }
+.links-panel { margin: 0.8rem 0 1rem; display: flex; flex-direction: column; gap: 14px; }
+.links-panel summary { cursor: pointer; font-weight: 600; }
