@@ -30,7 +30,6 @@ function TeacherSignIn({ onSignedIn }: { onSignedIn: (c: { code: string; key: st
   const [code, setCode] = useState("");
   const [key, setKey] = useState("");
   const [name, setName] = useState("");
-  const [adminCode, setAdminCode] = useState("");
   const [created, setCreated] = useState<{ code: string; teacher_key: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,7 +49,7 @@ function TeacherSignIn({ onSignedIn }: { onSignedIn: (c: { code: string; key: st
     e.preventDefault();
     setError(null);
     try {
-      setCreated(await publicApi.post<{ code: string; teacher_key: string }>("/api/classes", { name, admin_code: adminCode || undefined }));
+      setCreated(await publicApi.post<{ code: string; teacher_key: string }>("/api/classes", { name }));
     } catch (err) {
       setError((err as Error).message);
     }
@@ -64,9 +63,18 @@ function TeacherSignIn({ onSignedIn }: { onSignedIn: (c: { code: string; key: st
           <CopyLink
             label="Your private sign-in link"
             url={teacherLink(created.code, created.teacher_key)}
-            note="Open this link to go straight to your dashboard, on any computer, phone or tablet. Bookmark it or email it to yourself now. Don't share it: anyone with it can see your class."
+            note="Open this link to go straight to your dashboard, on any computer, phone or tablet. Email it to yourself now (button below) or bookmark it. Don't share it: anyone with it can see your class."
           />
           <CopyLink label="Link for your students" url={studentLink(created.code)} note="Send this to your students. It opens the join page with your class code filled in." />
+          <a
+            className="button primary"
+            href={`mailto:?subject=${encodeURIComponent(`My Think It Through class: ${name}`)}&body=${encodeURIComponent(
+              `My private teacher sign-in link (don't share it):\n${teacherLink(created.code, created.teacher_key)}\n\nLink for my students:\n${studentLink(created.code)}\n`,
+            )}`}
+          >
+            Email both links to myself
+          </a>
+          <p className="muted small">This opens your email program with both links filled in. Put your own email address in the "To" box and send it.</p>
           <p className="muted small">
             For the record: class code <strong className="code">{created.code}</strong>, teacher key <code>{created.teacher_key}</code>. The key can't be shown again, but the sign-in link above
             contains it, and your dashboard will show the link again while you're signed in.
@@ -91,8 +99,18 @@ function TeacherSignIn({ onSignedIn }: { onSignedIn: (c: { code: string; key: st
       <h1>Teachers</h1>
       <ErrorNote error={error} />
       <div className="two-col">
+        <form className="stack panel" onSubmit={create}>
+          <h2>New here? Create a class</h2>
+          <p className="muted small">Give your class a name. You'll get a private link that opens your dashboard, and a link to send to your students.</p>
+          <label>
+            Class name
+            <input value={name} onChange={(e) => setName(e.target.value)} required placeholder="e.g. My research group" />
+          </label>
+          <button className="primary">Create class</button>
+        </form>
         <form className="stack panel" onSubmit={signIn}>
-          <h2>Sign in</h2>
+          <h2>Already have a class?</h2>
+          <p className="muted small">The easiest way back is to click your private sign-in link. Or type your class code and teacher key here.</p>
           <label>
             Class code
             <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} required />
@@ -102,18 +120,6 @@ function TeacherSignIn({ onSignedIn }: { onSignedIn: (c: { code: string; key: st
             <input value={key} onChange={(e) => setKey(e.target.value)} required type="password" />
           </label>
           <button className="primary">Sign in</button>
-        </form>
-        <form className="stack panel" onSubmit={create}>
-          <h2>Create a class</h2>
-          <label>
-            Class name
-            <input value={name} onChange={(e) => setName(e.target.value)} required placeholder="e.g. JC1 GP, Tuesday group" />
-          </label>
-          <label>
-            Setup code <span className="muted small">(if the site owner gave you one)</span>
-            <input value={adminCode} onChange={(e) => setAdminCode(e.target.value)} />
-          </label>
-          <button className="primary">Create class</button>
         </form>
       </div>
     </div>

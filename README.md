@@ -47,11 +47,11 @@ npx wrangler login
 npx wrangler d1 create srl-coach              # copy the database_id into wrangler.jsonc
 npm run db:migrate:remote
 npx wrangler secret put ANTHROPIC_API_KEY
-npx wrangler secret put ADMIN_CODE            # recommended: only people with this code can create classes
+npx wrangler secret put ADMIN_CODE            # used by the classroom simulation; anyone can create a class
 npm run deploy
 ```
 
-Then open the URL Wrangler prints, go to **I'm a teacher**, create a class (using the setup code), and add a question. Students join at `/join` with the class code.
+Then open the URL Wrangler prints, go to **I'm a teacher**, create a class, and add a question. Students join at `/join` with the class code.
 
 To deploy automatically on every push, connect this repository in the Cloudflare dashboard (Workers & Pages → Create → Import a repository) with build command `npm run build` and deploy command `npx wrangler deploy`, and add the two secrets there.
 
