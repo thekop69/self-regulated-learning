@@ -4,6 +4,9 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
+  // Build the front end into dist/ before every deploy, so `wrangler deploy` works on its own
+  // (Cloudflare Workers Builds runs it straight after a fresh clone).
+  "build": { "command": "npm run build" },
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",
