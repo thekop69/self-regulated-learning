@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { PERSONAS, type PersonaKey } from "../../shared/sim/personas";
 import type { Env } from "../index";
+import { instanceId } from "./ids";
 import type { SimParams } from "./workflow";
 
 const sim = new Hono<{ Bindings: Env }>();
@@ -16,6 +17,7 @@ interface RunRow {
   error: string | null;
   created_at: string;
   updated_at: string;
+  part?: number;
 }
 
 const view = (r: RunRow, full = false) => ({
@@ -71,7 +73,7 @@ sim.get("/runs/:id", async (c) => {
   // A run whose workflow died without reporting shows as stalled rather than running forever.
   if ((r.status === "running" || r.status === "queued") && c.env.SIM_WORKFLOW) {
     try {
-      const st = await (await c.env.SIM_WORKFLOW.get(r.id)).status();
+      const st = await (await c.env.SIM_WORKFLOW.get(instanceId(r.id, r.part ?? 1))).status();
       if (st.status === "errored" || st.status === "terminated") {
         const msg = st.error?.message ?? `The run ${st.status}.`;
         await c.env.DB.prepare("UPDATE sim_runs SET status = 'failed', error = ?, updated_at = datetime('now') WHERE id = ?").bind(msg, r.id).run();

@@ -97,8 +97,10 @@ export class Coach {
   constructor(
     apiKey: string,
     private model: string,
+    fetchFn?: typeof fetch,
   ) {
-    this.client = new Anthropic({ apiKey });
+    // fetchFn lets the simulation count outgoing calls (Cloudflare caps them per run).
+    this.client = new Anthropic({ apiKey, ...(fetchFn ? { fetch: fetchFn } : {}) });
   }
 
   private async call<T extends z.ZodType>(schema: T, user: string, effort: "low" | "medium"): Promise<z.infer<T>> {

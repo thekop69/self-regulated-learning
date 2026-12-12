@@ -47,6 +47,17 @@ export interface SimOptions {
   context?: string;
 }
 
+/**
+ * Thrown by a step function to stop the run cleanly at a step boundary so it can be
+ * picked up again later (the Workflow does this to stay under Cloudflare's limit on
+ * outgoing calls per run). It is never treated as a failure.
+ */
+export class PauseRun extends Error {
+  constructor() {
+    super("Paused to continue in a fresh run");
+  }
+}
+
 export type EmitFn = (key: string, actor: string, kind: string, data: unknown) => Promise<void>;
 export type StepFn = <T>(name: string, fn: () => Promise<T>) => Promise<T>;
 
@@ -171,7 +182,8 @@ export async function runSimulation(deps: {
   // ---- 2. Students work, in parallel ----
   const cycles: Record<string, SimCycle[]> = {};
   const decisions: SimResult["decisions"] = {};
-  await Promise.all(
+  // allSettled, so that when the run pauses every student has reached a step boundary first.
+  const settled = await Promise.allSettled(
     opts.personas.map(async (key, idx) => {
       const persona = PERSONAS[key];
       const nick = persona.nickname;
@@ -196,6 +208,7 @@ export async function runSimulation(deps: {
           memory.push(`Session ${i + 1} ("${task.title}"): put it down to ${fc.cycle.attribution}, satisfaction ${fc.cycle.satisfaction}/5.`);
         }
       } catch (e) {
+        if (e instanceof PauseRun) throw e;
         const m = `${nick} stopped: ${(e as Error).message}`;
         failures.push(m);
         await step(`${nick}:failed`, async () => {
@@ -205,6 +218,8 @@ export async function runSimulation(deps: {
       }
     }),
   );
+  const paused = settled.find((r) => r.status === "rejected");
+  if (paused) throw (paused as PromiseRejectedResult).reason;
 
   // ---- 3. Teacher reviews ----
   let review: ReviewT | null = null;
