@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { getTeacher, publicApi, setTeacher, teacher } from "../api";
+import { getTeacher, publicApi, setTeacher, studentLink, takeTeacherLinkFromUrl, teacher, teacherLink } from "../api";
 import { Link } from "../router";
-import { ErrorNote, MapPanel, Spinner, TurnBubble } from "../components/ui";
+import { CopyLink, ErrorNote, MapPanel, Spinner, TurnBubble } from "../components/ui";
 import { LEVELS, MOVES } from "../../shared/moves";
 import type { Cycle, FullCycle, Measures, Task } from "../types";
 
@@ -14,7 +14,7 @@ interface ClassData {
 }
 
 export function TeacherPage() {
-  const [creds, setCreds] = useState(getTeacher());
+  const [creds, setCreds] = useState(() => takeTeacherLinkFromUrl() ?? getTeacher());
   if (!creds) return <TeacherSignIn onSignedIn={(c) => setCreds(c)} />;
   return (
     <Dashboard
@@ -60,16 +60,17 @@ function TeacherSignIn({ onSignedIn }: { onSignedIn: (c: { code: string; key: st
     return (
       <div className="page narrow stack">
         <h1>Your class is ready</h1>
-        <div className="callout">
-          <p>
-            Students join at this site with class code <strong className="code">{created.code}</strong>
+        <div className="callout stack">
+          <CopyLink
+            label="Your private sign-in link"
+            url={teacherLink(created.code, created.teacher_key)}
+            note="Open this link to go straight to your dashboard, on any computer, phone or tablet. Bookmark it or email it to yourself now. Don't share it: anyone with it can see your class."
+          />
+          <CopyLink label="Link for your students" url={studentLink(created.code)} note="Send this to your students. It opens the join page with your class code filled in." />
+          <p className="muted small">
+            For the record: class code <strong className="code">{created.code}</strong>, teacher key <code>{created.teacher_key}</code>. The key can't be shown again, but the sign-in link above
+            contains it, and your dashboard will show the link again while you're signed in.
           </p>
-          <p>
-            Your teacher key (keep it private, it's the only way back into your dashboard):
-            <br />
-            <code className="key">{created.teacher_key}</code>
-          </p>
-          <p className="muted small">Save both somewhere safe now. The key can't be shown again.</p>
         </div>
         <button
           className="primary"
@@ -79,7 +80,7 @@ function TeacherSignIn({ onSignedIn }: { onSignedIn: (c: { code: string; key: st
             onSignedIn(c);
           }}
         >
-          I've saved them. Open my dashboard
+          I've saved my link. Open my dashboard
         </button>
       </div>
     );
@@ -125,6 +126,7 @@ function Dashboard({ onSignOut }: { onSignOut: () => void }) {
   const [data, setData] = useState<ClassData | null>(null);
   const [tab, setTab] = useState<Tab>("tasks");
   const [error, setError] = useState<string | null>(null);
+  const creds = getTeacher();
   const load = () =>
     teacher
       .get<ClassData>("/api/teacher/class")
@@ -134,7 +136,21 @@ function Dashboard({ onSignOut }: { onSignOut: () => void }) {
     load();
   }, []);
 
-  if (!data) return <div className="page">{error ? <ErrorNote error={error} /> : <Spinner label="Loading…" />}</div>;
+  if (!data)
+    return (
+      <div className="page narrow stack">
+        {error ? (
+          <>
+            <ErrorNote error={`We couldn't open this class (${error}). If you used a sign-in link, check it was copied in full.`} />
+            <button className="ghost" onClick={onSignOut}>
+              Back to teacher sign-in
+            </button>
+          </>
+        ) : (
+          <Spinner label="Loading…" />
+        )}
+      </div>
+    );
   return (
     <div className="page wide">
       <div className="row between">
@@ -148,6 +164,17 @@ function Dashboard({ onSignOut }: { onSignOut: () => void }) {
           Sign out
         </button>
       </div>
+      <details className="panel links-panel" open={data.tasks.length === 0}>
+        <summary>Links: invite students, or sign in on another device</summary>
+        <CopyLink label="Link for your students" url={studentLink(data.klass.code)} note="Send this by email or message. It opens the join page with your class code filled in." />
+        {creds && (
+          <CopyLink
+            label="Your private sign-in link"
+            url={teacherLink(creds.code, creds.key)}
+            note="Opens your dashboard directly, on any device. Keep it to yourself: anyone with it can see your class."
+          />
+        )}
+      </details>
       <nav className="tabs">
         {(
           [
