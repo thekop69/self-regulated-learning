@@ -173,7 +173,7 @@ export function TurnBubble({ turn, showTeacherNote, studentName = "Student" }: {
               <em>Claim:</em> {turn.meta.example.claim}
             </div>
             <div>
-              <em>This move:</em> {turn.meta.example.answer}
+              <em>Answer to this question:</em> {turn.meta.example.answer}
             </div>
           </div>
         )}

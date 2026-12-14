@@ -2,8 +2,8 @@
 // The agents only touch the app through these calls, exactly as a browser would.
 // `fetcher` lets the same code run over HTTP (command line) or in-process (the Worker).
 
-export type MoveKey = "clarify" | "assumptions" | "evidence" | "perspectives" | "implications" | "refine" | "meta";
-export const MOVE_KEYS: MoveKey[] = ["clarify", "assumptions", "evidence", "perspectives", "implications", "refine", "meta"];
+export type MoveKey = "clarify" | "assumptions" | "evidence" | "perspectives" | "implications" | "meta";
+export const MOVE_KEYS: MoveKey[] = ["clarify", "assumptions", "evidence", "perspectives", "implications", "meta"];
 
 export type Fetcher = (req: Request) => Promise<Response>;
 

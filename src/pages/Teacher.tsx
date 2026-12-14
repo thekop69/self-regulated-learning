@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getTeacher, publicApi, setTeacher, studentLink, takeTeacherLinkFromUrl, teacher, teacherLink } from "../api";
 import { Link } from "../router";
 import { CopyLink, ErrorNote, MapPanel, Spinner, Transcript } from "../components/ui";
-import { LEVELS, MOVES } from "../../shared/moves";
+import { GP_AQ_CRITERIA, LEVELS, MOVES } from "../../shared/moves";
 import type { Cycle, FullCycle, Measures, Task } from "../types";
 
 interface ClassData {
@@ -218,7 +218,7 @@ function Tasks({ data, reload }: { data: ClassData; reload: () => void }) {
         />
       ) : (
         <button className="primary" onClick={() => setEditing("new")}>
-          + New question
+          + New Application Question
         </button>
       )}
       {data.tasks.map((t) => (
@@ -234,7 +234,7 @@ function Tasks({ data, reload }: { data: ClassData; reload: () => void }) {
           <h3>{t.title}</h3>
           <p>{t.question}</p>
           <div className="muted small">Criteria: {t.criteria.join(" · ")}</div>
-          <div className="muted small">Moves: {t.moves.map((m) => MOVES.find((x) => x.key === m)?.name).join(", ")}</div>
+          <div className="muted small">Socratic questions: {t.moves.map((m) => MOVES.find((x) => x.key === m)?.name).join(", ")}</div>
         </div>
       ))}
     </div>
@@ -243,11 +243,11 @@ function Tasks({ data, reload }: { data: ClassData; reload: () => void }) {
 
 function TaskForm({ task, onDone }: { task: Task | null; onDone: () => void }) {
   const [title, setTitle] = useState(task?.title ?? "");
-  const [subject, setSubject] = useState(task?.subject ?? "");
+  const [subject, setSubject] = useState(task?.subject ?? "General Paper");
   const [question, setQuestion] = useState(task?.question ?? "");
-  const [criteria, setCriteria] = useState((task?.criteria ?? ["Defines key terms precisely", "Supports the argument with a concrete example and explains how it works", "Takes a counter-argument seriously", "Reaches a qualified, balanced conclusion"]).join("\n"));
+  const [criteria, setCriteria] = useState((task?.criteria ?? GP_AQ_CRITERIA).join("\n"));
   const [source, setSource] = useState(task?.source_text ?? "");
-  const [moves, setMoves] = useState<string[]>(task?.moves ?? MOVES.filter((m) => m.key !== "meta").map((m) => m.key));
+  const [moves, setMoves] = useState<string[]>(task?.moves ?? MOVES.map((m) => m.key));
   const [active, setActive] = useState(task?.active ?? true);
   const [error, setError] = useState<string | null>(null);
 
@@ -274,7 +274,7 @@ function TaskForm({ task, onDone }: { task: Task | null; onDone: () => void }) {
 
   return (
     <form className="panel stack" onSubmit={save}>
-      <h2>{task ? "Edit question" : "New question"}</h2>
+      <h2>{task ? "Edit Application Question" : "New Application Question"}</h2>
       <div className="two-col">
         <label>
           Short title
@@ -282,27 +282,27 @@ function TaskForm({ task, onDone }: { task: Task | null; onDone: () => void }) {
         </label>
         <label>
           Subject
-          <input value={subject} onChange={(e) => setSubject(e.target.value)} required placeholder="e.g. General Paper, Biology, History" />
+          <input value={subject} onChange={(e) => setSubject(e.target.value)} required placeholder="General Paper" />
         </label>
       </div>
       <label>
-        The question or claim students will reason about
-        <textarea rows={2} value={question} onChange={(e) => setQuestion(e.target.value)} required />
+        Comprehension passage
+        <textarea rows={8} value={source} onChange={(e) => setSource(e.target.value)} placeholder="Paste the passage the Application Question is about. Students can open it while they work, and the coach uses it to question them." />
       </label>
       <label>
-        Success criteria, one per line (students self-assess against these; 1 to 6)
-        <textarea rows={4} value={criteria} onChange={(e) => setCriteria(e.target.value)} />
+        Application Question
+        <textarea rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} required placeholder="e.g. The author argues that ... How far would you agree with this view, and to what extent does it apply to your society?" />
       </label>
       <label>
-        Source text (optional)
-        <textarea rows={3} value={source} onChange={(e) => setSource(e.target.value)} placeholder="A passage, data or case students should use" />
+        Success criteria, one per line (students self-assess against these; 1 to 6). These start with the usual Application Question requirements; edit them to match your marking scheme.
+        <textarea rows={5} value={criteria} onChange={(e) => setCriteria(e.target.value)} />
       </label>
       <fieldset>
-        <legend>Thinking moves for this question (at least 2)</legend>
+        <legend>Socratic questions for this task (at least 2)</legend>
         {MOVES.map((m) => (
           <label key={m.key} className="check">
             <input type="checkbox" checked={moves.includes(m.key)} onChange={(e) => setMoves(e.target.checked ? [...moves, m.key] : moves.filter((x) => x !== m.key))} />{" "}
-            <strong>{m.name}</strong> <span className="muted small">{m.instruction}</span>
+            <strong>{m.name}</strong> <span className="muted small">“{m.socratic}” {m.instruction.replace(m.socratic, "").trim()}</span>
           </label>
         ))}
       </fieldset>
