@@ -172,7 +172,7 @@ export async function runSimulation(deps: {
         subject: fit(t.subject, 1, 80),
         question: fit(t.question, 5, 1000),
         criteria: t.criteria.slice(0, 6).map((c) => fit(c, 1, 300)),
-        moves: t.moves.length >= 2 ? [...new Set(t.moves)] : ["clarify", "refine"],
+        moves: t.moves.length >= 2 ? [...new Set(t.moves)] : ["clarify", "evidence"],
         ...(t.source_text.trim() ? { source_text: fit(t.source_text, 0, 8000) } : {}),
       });
       await emit(`teacher:task:${i}`, "teacher", "task_set", t);

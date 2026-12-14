@@ -1,6 +1,6 @@
 # Think It Through
 
-A thinking coach for any subject, built on **self-regulated learning (SRL)** theory. Teachers set a question; students take it through a full Zimmerman cycle of planning, thinking and reflecting, with an AI coach that asks questions but never gives answers. Every session is saved, so the plan a student writes at the end of one session opens the next, the support fades as they improve, and researchers can export the trace data.
+A Socratic coach for A-Level General Paper (GP) Application Questions, built on **self-regulated learning (SRL)** theory. Teachers set a comprehension passage and its Application Question (other subjects still work); students take it through a full Zimmerman cycle of planning, thinking and reflecting, with an AI coach that asks questions but never gives answers. Every session is saved, so the plan a student writes at the end of one session opens the next, the support fades as they improve, and researchers can export the trace data.
 
 The theory behind it, and the ten design principles every feature is held to, are in [docs/DESIGN.md](docs/DESIGN.md).
 
@@ -8,11 +8,11 @@ The theory behind it, and the ten design principles every feature is held to, ar
 
 | Phase | What the student does | SRL process (Zimmerman / Pintrich) |
 | --- | --- | --- |
-| **Plan** (forethought) | Sees last session's "next time" plan; restates the task; picks a goal type and writes a goal; orders their thinking moves; rates confidence, interest, and predicts how many criteria they'll meet | Task analysis, goal setting, strategic planning, self-efficacy, task value, outcome expectations |
-| **Think** (performance) | Gives a first answer, then works through thinking moves one at a time with the coach; their own sentences build a map; check-ins every 3 answers; a 3-rung hint ladder; can choose to move on | Task strategies, self-instruction, self-recording, metacognitive / motivational / behavioural monitoring, help-seeking |
+| **Plan** (forethought) | Sees last session's "next time" plan; restates the task; picks a goal type and writes a goal; orders their Socratic questions; rates confidence, interest, and predicts how many criteria they'll meet | Task analysis, goal setting, strategic planning, self-efficacy, task value, outcome expectations |
+| **Think** (performance) | Gives a first answer, then works through the Socratic questions one at a time with the coach; their own sentences build a map; check-ins every 3 answers; a 3-rung hint ladder; can choose to move on | Task strategies, self-instruction, self-recording, metacognitive / motivational / behavioural monitoring, help-seeking |
 | **Reflect** (self-reflection) | Writes a final answer; self-assesses each criterion *before* seeing the coach's view; sees calibration (predicted vs judged vs coach); attributes the result to a cause; rates satisfaction; writes one strategy for next time | Self-evaluation, calibration, causal attribution, self-reaction, adaptive inference |
 
-**Thinking moves** (teacher picks which apply to each question): Clarify · Find the assumption · Test with evidence · Consider perspectives · Follow the implications · Concede and refine · Reflect on the question. They merge the Socratic Questioning Assistant's seven stages and Faultline's five moves, generalised beyond General Paper.
+**Socratic questions** (teacher picks which apply to each task): Clarification ("Why do you say that?") · Probing assumptions ("What could we assume instead?") · Reasons and evidence ("What would be an example?") · Viewpoints and perspectives ("What would be an alternative?") · Implications and consequences ("What generalisations can we make?") · Questions about the question ("What was the point of this question?"). These are the six question types a GP tutor facilitates in Socratic Seminars ("GP Learners Transitioning to Higher-Order Thinking via Socratic Questioning"). In code they are still called moves. The older "Concede and refine" move is retired: old tasks that list it keep working, and the final rewrite now does its job.
 
 **Support fades** across four levels (Zimmerman & Kitsantas): 1 Observation (worked example before each move) → 2 Emulation (guided question + why it matters) → 3 Self-control (move named only) → 4 Self-regulation (student chooses the next move). Students move up after two independent sessions in a row and down after a session that needed a lot of help; teachers can override or lock the level.
 
@@ -22,7 +22,7 @@ One Cloudflare Worker serves everything:
 
 - `src/` React front end (Vite), built to `dist/` and served as static assets
 - `worker/` Hono API, D1 (SQLite) database, AI coach
-- `shared/moves.ts` the thinking moves, scaffold levels and attribution options (used by both)
+- `shared/moves.ts` the six Socratic question types (with GP worked examples and starting Application Question criteria), scaffold levels and attribution options (used by both)
 - `migrations/` D1 schema
 
 The coach calls the Claude API (`claude-opus-5-5` by default, set by the `MODEL` variable in `wrangler.jsonc`) with structured outputs, so every reply is validated JSON: an observation, one question, whether the move is done, the student's own words for the map, and a private teacher note.

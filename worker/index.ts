@@ -235,7 +235,7 @@ const TaskInput = z.object({
   subject: z.string().trim().min(1).max(80),
   question: z.string().trim().min(5).max(1000),
   criteria: z.array(z.string().trim().min(1).max(300)).min(1).max(6),
-  source_text: z.string().max(8000).nullable().optional(),
+  source_text: z.string().max(20000).nullable().optional(),
   moves: z.array(z.enum(MOVE_KEYS as [MoveKey, ...MoveKey[]])).min(2),
   active: z.boolean().optional(),
 });
@@ -634,12 +634,12 @@ async function finishMove(c: Ctx, cy: CycleRow, current: string, skipped: boolea
       cy.id,
       "card",
       "final",
-      "You've worked through every move. Look at your map, then write your final answer in your own words: narrower, more precise and better supported than your first one.",
+      "You've worked through every Socratic question. Look at your map, then rewrite your answer to the question in your own words: more precise, better supported and more balanced than your first one.",
       { kind: "final" },
     );
   } else if (cy.level >= 4) {
     await db(c).prepare("UPDATE cycles SET current_move = 'choose' WHERE id = ?").bind(cy.id).run();
-    await addTurn(c, cy.id, "card", null, "Your call: which thinking move will strengthen your answer most right now?", { kind: "choose", options: remaining });
+    await addTurn(c, cy.id, "card", null, "Your call: which Socratic question will strengthen your answer most right now?", { kind: "choose", options: remaining });
   } else {
     await enterMove(c, updated, remaining[0], aiQuestion);
   }
@@ -650,7 +650,7 @@ app.post("/api/cycles/:id/respond", async (c) => {
   const { text } = z.object({ text: z.string().trim().min(1).max(3000) }).parse(await c.req.json());
   if (cy.status !== "performance") throw new HttpError(409, "This session isn't in the thinking stage.");
   const current = cy.current_move ?? "initial";
-  if (current === "choose") throw new HttpError(409, "Choose your next move first.");
+  if (current === "choose") throw new HttpError(409, "Choose your next question first.");
   if (current === "final") throw new HttpError(409, "Write your final answer in the final answer box.");
 
   await addTurn(c, cy.id, "student", current, text);
@@ -696,7 +696,7 @@ app.post("/api/cycles/:id/choose", async (c) => {
   const { cy } = await loadCycle(c);
   const { move } = z.object({ move: z.string() }).parse(await c.req.json());
   if (cy.current_move !== "choose") throw new HttpError(409, "There's no move to choose right now.");
-  if (!remainingMoves(cy, null).includes(move as MoveKey)) throw new HttpError(400, "That move isn't available.");
+  if (!remainingMoves(cy, null).includes(move as MoveKey)) throw new HttpError(400, "That question isn't available.");
   await addTurn(c, cy.id, "student", null, `I'll work on: ${getMove(move)!.name}`, { kind: "chose", move });
   await enterMove(c, cy, move as MoveKey, null);
   const fresh = await db(c).prepare("SELECT * FROM cycles WHERE id = ?").bind(cy.id).first<CycleRow>();
@@ -728,13 +728,13 @@ app.post("/api/cycles/:id/skip", async (c) => {
 app.post("/api/cycles/:id/hint", async (c) => {
   const { cy, task } = await loadCycle(c);
   const move = cy.current_move;
-  if (cy.status !== "performance" || !move || !getMove(move)) throw new HttpError(409, "Hints are available while you're working on a move.");
+  if (cy.status !== "performance" || !move || !getMove(move)) throw new HttpError(409, "Hints are available while you're working on a Socratic question.");
   const used = await db(c).prepare("SELECT COUNT(*) AS n FROM hints WHERE cycle_id = ? AND move = ?").bind(cy.id, move).first<{ n: number }>();
   const rung = Math.min((used?.n ?? 0) + 1, 3) as 1 | 2 | 3;
   let content: string;
   if (rung === 3) {
     const ex = getMove(move)!.example;
-    content = `Worked example on a different question. Claim: "${ex.claim}" Answer for this move: "${ex.answer}" Now try it on your own answer.`;
+    content = `Worked example on a different question. Claim: "${ex.claim}" Answer to this question: "${ex.answer}" Now try it on your own answer.`;
   } else {
     content = await coach(c).hint({ task: taskContext(task), move: move as MoveKey, rung, turns: await getTurns(c, cy.id) });
   }
@@ -766,7 +766,7 @@ app.post("/api/cycles/:id/checkin", async (c) => {
 app.post("/api/cycles/:id/final", async (c) => {
   const { cy } = await loadCycle(c);
   const { final_answer } = z.object({ final_answer: z.string().trim().min(10).max(4000) }).parse(await c.req.json());
-  if (cy.status !== "performance" || cy.current_move !== "final") throw new HttpError(409, "Finish the thinking moves first.");
+  if (cy.status !== "performance" || cy.current_move !== "final") throw new HttpError(409, "Finish the Socratic questions first.");
   await db(c)
     .prepare("INSERT INTO map_entries (cycle_id, slot, content) VALUES (?, 'final', ?) ON CONFLICT(cycle_id, slot) DO UPDATE SET content = excluded.content")
     .bind(cy.id, final_answer)

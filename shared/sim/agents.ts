@@ -28,7 +28,7 @@ export const Step = z.object({
   thought,
   action: z
     .enum(["respond", "hint", "skip", "give_up"])
-    .describe("respond = type an answer; hint = press the hint button; skip = move on from this move; give_up = stop doing thinking moves and go straight to the final answer."),
+    .describe("respond = type an answer; hint = press the hint button; skip = move on from this move; give_up = stop the Socratic questions and go straight to the final answer."),
   text: z.string().describe("If action is respond, exactly what you type into the box. Otherwise empty."),
   frustration: z.number().int().min(0).max(10),
 });
@@ -74,7 +74,7 @@ export interface View {
 
 const RULES = `You are writing the next action of a fictional student character in an education research simulation. Researchers use it to test whether a thinking-coach app supports self-regulated learning for different kinds of learners. Write exactly what this character would type or choose, with their vocabulary, length, effort and mood. Do not make them more capable, polite or persistent than described.
 
-The app's cycle: plan (forethought), then think (answer the question, then work through "thinking moves" with a coach who asks questions but never gives answers; the student can press a hint button, skip a move, or give up on the moves), then reflect (final answer, self-assess against the teacher's criteria, say what caused the result, plan for next time).`;
+The app's cycle: plan (forethought), then think (answer the question, then work through Socratic questions (clarification, assumptions, reasons and evidence, viewpoints, implications, questions about the question) with a coach who asks questions but never gives answers; the student can press a hint button, skip a question, or give up on the questions), then reflect (final answer, self-assess against the teacher's criteria, say what caused the result, plan for next time).`;
 
 export function studentSystem(p: Persona) {
   return `${RULES}\n\nTHE CHARACTER\n${p.profile}`;
@@ -119,7 +119,7 @@ export const studentPrompts = {
       `The character is on the THINK screen and it's their turn. They have replied ${v.stuckOnMove} time(s) on this step without the coach accepting it.${v.wobble ? ` Right now: ${v.wobble}` : ""}\nDecide what they do next.${v.fc?.cycle.current_move === "initial" ? " This is their first answer to the question, so they must respond." : ""}`,
     ),
   checkin: (v: View) => P(v, "The app pops up a quick check-in: On track for my goal (1-3)? Effort (1-5)? How am I feeling? Do I need help? Answer as the character."),
-  choose: (v: View, options: string[]) => P(v, `The app asks the character to choose their next thinking move from: ${options.join(", ")}. Pick one (use the exact key).`),
+  choose: (v: View, options: string[]) => P(v, `The app asks the character to choose their next Socratic question from: ${options.join(", ")}. Pick one (use the exact key).`),
   final: (v: View) => P(v, "The app now asks for the character's FINAL ANSWER in their own words, building on their map. Write what they would write (at least one sentence)."),
   assess: (v: View) =>
     P(
@@ -137,18 +137,18 @@ export const studentPrompts = {
 
 // ---- Teacher ----
 
-export const TEACHER_SYSTEM = `You are an experienced teacher who uses self-regulated learning (SRL) in class: Zimmerman's cycle (forethought, performance, self-reflection), Pintrich's areas (cognition, motivation, behaviour, context), and fading support (observation, emulation, self-control, self-regulation). You use a thinking-coach app where you set open questions in any subject and students work through "thinking moves" with an AI coach that asks questions but never gives answers.
+export const TEACHER_SYSTEM = `You are an experienced teacher who uses self-regulated learning (SRL) in class: Zimmerman's cycle (forethought, performance, self-reflection), Pintrich's areas (cognition, motivation, behaviour, context), and fading support (observation, emulation, self-control, self-regulation). You teach A-Level General Paper (GP) in a Singapore junior college. You use a Socratic coaching app where you set an Application Question (AQ) on a short comprehension passage, and students work through Socratic questions with an AI coach that asks questions but never gives answers, the way you would in a Socratic Seminar.
 
-The thinking moves you can assign (pick at least 2, usually 3-4, that fit the question): clarify (define the key term contestably), assumptions (the one thing that must be true), evidence (a case, a counter-case and the mechanism), perspectives (a reasonable person who disagrees and the value they protect), implications (push the reasoning all the way), refine (concede and restate narrower), meta (what makes the question hard).`;
+The six Socratic question types you can assign (pick at least 2, usually 3-6, that fit the AQ): clarify (clarification: "Why do you say that?"), assumptions (probing assumptions: "What could we assume instead?"), evidence (reasons and evidence: "What would be an example?"), perspectives (viewpoints and perspectives: "What would be an alternative?"), implications (implications and consequences: "What generalisations can we make?"), meta (questions about the question: "What was the point of this question?").`;
 
 export const TaskDesign = z.object({
   tasks: z.array(
     z.object({
       title: z.string(),
       subject: z.string(),
-      question: z.string().describe("An open question or claim with real room to reason, answerable without research by a 16-18 year old."),
+      question: z.string().describe("A GP Application Question on the passage: ask how far the student agrees with the author's view and how far it applies to their society."),
       criteria: z.array(z.string()).describe("3-4 success criteria about the quality of reasoning, written so a student can self-assess against them."),
-      source_text: z.string().describe("Optional short stimulus (under 120 words), or empty string."),
+      source_text: z.string().describe("A short comprehension passage (80-150 words) stating an author's contestable view on a GP issue."),
       moves: z.array(moveEnum),
       rationale: z.string().describe("Why this question and these moves suit SRL practice (1-2 sentences)."),
     }),
@@ -159,8 +159,8 @@ export const TaskDesign = z.object({
 export type TaskDesignT = z.infer<typeof TaskDesign>;
 
 export function designPrompt(count: number, subjects?: string[], context?: string) {
-  const subj = subjects?.length ? `Use these subjects: ${subjects.join(", ")}.` : "Choose varied subjects (for example a humanities, a science and a social or ethical question).";
-  return `Your class has just been set up in the app. Design ${count} task(s) for this week. ${subj} ${context ?? "Students are 16-18 years old in Singapore (pre-university)."}\nMake each question genuinely contestable, so a first answer can be improved by the moves. Criteria must describe reasoning quality, not recall.`;
+  const subj = subjects?.length ? `Use these subjects: ${subjects.join(", ")}.` : "Use General Paper, with varied issues (for example society, science and technology, the arts, politics or the environment).";
+  return `Your class has just been set up in the app. Design ${count} task(s) for this week. ${subj} ${context ?? "Students are 16-18 years old in Singapore (pre-university)."}\nMake each question genuinely contestable, so a first answer can be improved by Socratic questioning. Criteria must describe reasoning quality, not recall.`;
 }
 
 export const Review = z.object({

@@ -103,7 +103,7 @@ export function SimulationHome() {
       <header className="hero">
         <h1>Watch a class use it</h1>
         <p className="lead">
-          A simulated teacher sets questions, then three simulated students work through full self-regulated learning cycles with the real coach: planning, thinking move by move, checking in, asking for hints or giving up, and reflecting. Watch it happen live, to see what the tool expects of students and how it responds to different mindsets.
+          A simulated GP teacher sets Application Questions, then three simulated students work through full self-regulated learning cycles with the real coach: planning, working through Socratic questions one at a time, checking in, asking for hints or giving up, and reflecting. Watch it happen live, to see what the tool expects of students and how it responds to different mindsets.
         </p>
       </header>
 
@@ -313,7 +313,7 @@ function TeacherPanel({ events, live }: { events: SimEvent[]; live: boolean }) {
             <p className="strong">{t.question}</p>
             {t.source_text && <p className="small source">{t.source_text}</p>}
             <div className="small">
-              <span className="muted">Thinking moves:</span> {t.moves.map((m: string) => getMove(m)?.name ?? m).join(" → ")}
+              <span className="muted">Socratic questions:</span> {t.moves.map((m: string) => getMove(m)?.name ?? m).join(" → ")}
             </div>
             <div className="small">
               <span className="muted">Success criteria:</span>
@@ -412,7 +412,7 @@ function FeedItem({ e }: { e: SimEvent }) {
               <span className="muted">Goal ({d.goal_type}):</span> {d.goal}
             </div>
             <div>
-              <span className="muted">Moves:</span> {d.planned_moves.map((m: string) => getMove(m)?.name ?? m).join(" → ")}
+              <span className="muted">Socratic questions:</span> {d.planned_moves.map((m: string) => getMove(m)?.name ?? m).join(" → ")}
             </div>
             {d.strategy_plan && (
               <div>
@@ -460,7 +460,7 @@ function FeedItem({ e }: { e: SimEvent }) {
       return (
         <div className="sim-answer">
           <Thought text={d.thought} extra={<Frustration n={d.frustration} />} />
-          <div className="sim-act bad">Gave up on the remaining thinking moves</div>
+          <div className="sim-act bad">Gave up on the remaining Socratic questions</div>
         </div>
       );
     case "auto_skip":

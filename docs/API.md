@@ -28,7 +28,7 @@ All bodies are JSON. Errors return `{ "error": "message" }` with a 4xx/5xx statu
 | GET | `/api/teacher/export/cycles.csv[?research=1]` | | CSV, one row per cycle |
 | GET | `/api/teacher/export/events.csv[?research=1]` | | CSV, every turn / hint / check-in |
 
-`MoveKey` is one of `clarify`, `assumptions`, `evidence`, `perspectives`, `implications`, `refine`, `meta` (see `shared/moves.ts`).
+`MoveKey` is one of `clarify`, `assumptions`, `evidence`, `perspectives`, `implications`, `meta` (see `shared/moves.ts`): the six Socratic question types. `refine` is retired and no longer accepted for new tasks, though existing tasks and sessions that use it still run. `source_text` is the comprehension passage (up to 20,000 characters) and `question` the Application Question.
 
 ## Student session (one SRL cycle)
 

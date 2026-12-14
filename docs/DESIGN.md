@@ -14,7 +14,7 @@ Self-regulated learners are "metacognitively, motivationally, and behaviourally 
 | 2 | Close the loop across sessions | `next_strategy` from the last done cycle is copied to `prev_strategy` of the next; the student says how they'll use it (`strategy_plan`) |
 | 3 | Plan before thinking | Forethought screen: restate task, goal type + goal, order of thinking moves (`src/pages/Cycle.tsx` → `Forethought`) |
 | 4 | Measure belief before and after | `confidence_pre/post`, `interest_pre`, `predicted_criteria`; calibration = predicted − self-judged, and self-judged − coach |
-| 5 | The thinking is done by the student | Coach rules in `worker/coach.ts`: one observation + one question, never writes the answer; map entries are the student's own words |
+| 5 | The thinking is done by the student | Coach rules in `worker/coach.ts`: one observation + one Socratic question (six types, from the GP Socratic Seminar), never writes the answer; map entries are the student's own words |
 | 6 | Make monitoring visible | Live thinking map; goal shown during performance; check-in every 3 answers |
 | 7 | Regulate feelings and effort, not just ideas | Check-ins record on-track, effort, feeling and need for help; hint ladder and "move on" are logged choices |
 | 8 | Steer attributions to strategy | Attribution options include controllable (strategy, effort, knowledge) and uncontrollable causes; choosing an uncontrollable one prompts for a controllable one |

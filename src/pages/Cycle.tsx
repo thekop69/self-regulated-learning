@@ -35,10 +35,11 @@ export function CyclePage({ id }: { id: string }) {
         <div className="muted small">
           {task.subject} · {task.title}
         </div>
+        {task.source_text && <div className="muted small">Application Question</div>}
         <div className="question">{task.question}</div>
         {task.source_text && (
           <details>
-            <summary>Source text</summary>
+            <summary>Read the passage</summary>
             <p className="source">{task.source_text}</p>
           </details>
         )}
@@ -142,11 +143,11 @@ function Forethought({ data, onDone }: { data: FullCycle; onDone: () => void }) 
       </section>
 
       <section>
-        <h3>3. Plan your thinking moves</h3>
+        <h3>3. Plan your Socratic questions</h3>
         <p className="muted small">
           {cycle.level >= 4
-            ? "At your level you'll choose each move as you go. Put them in the order you expect to use them."
-            : "Put them in the order you think will help most. Move the one your answer needs most to the top."}
+            ? "At your level you'll choose each question as you go. Put them in the order you expect to use them."
+            : "Put them in the order you think will help most. Put the one your answer needs most at the top."}
         </p>
         <ol className="move-plan">
           {moves.map((m, i) => {
@@ -300,7 +301,7 @@ function Performance({ data, setData }: { data: FullCycle; setData: (d: FullCycl
           <div className="final-box">
             <label>
               Your final answer
-              <textarea rows={6} value={finalText} onChange={(e) => setFinalText(e.target.value)} placeholder="Use your map. Say what you now think, why, and under what conditions." />
+              <textarea rows={6} value={finalText} onChange={(e) => setFinalText(e.target.value)} placeholder="Use your map. Say what you now think, why, with examples from Singapore where they fit, and where the author's view does and doesn't apply." />
             </label>
             <button className="primary" disabled={finalText.trim().length < 10 || !!busy} onClick={submitFinal}>
               Finish and reflect
@@ -311,7 +312,7 @@ function Performance({ data, setData }: { data: FullCycle; setData: (d: FullCycl
             <textarea
               rows={3}
               value={text}
-              placeholder={current === "initial" ? "Your first answer…" : "Your answer for this move…"}
+              placeholder={current === "initial" ? "Your first answer…" : "Your answer to this question…"}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
@@ -376,7 +377,7 @@ function NowStep({ current, order }: { current: string; order: string[] }) {
     return (
       <div className="now-step">
         <div className="now-step-head">Choose your next step</div>
-        <div>Pick the thinking move you think will help your answer most. It's your call.</div>
+        <div>Pick the Socratic question you think will help your answer most. It's your call.</div>
       </div>
     );
   }
@@ -387,7 +388,7 @@ function NowStep({ current, order }: { current: string; order: string[] }) {
     current === "initial"
       ? "Write your first answer to the question in a sentence or two. It doesn't need to be perfect."
       : current === "final"
-        ? "Use your thinking map to write your final answer in your own words."
+        ? "Use your thinking map to rewrite your answer in your own words."
         : mv?.instruction;
   return (
     <div className="now-step">
@@ -616,7 +617,7 @@ function Reflection({ data, setData }: { data: FullCycle; setData: (d: FullCycle
               ))}
             </div>
             {attribution && !controllable && (
-              <p className="nudge">That's hard to change by yourself. Was there also a thinking move or habit that made a difference? That's the part you control next time.</p>
+              <p className="nudge">That's hard to change by yourself. Was there also a thinking strategy or habit that made a difference? That's the part you control next time.</p>
             )}
             <input value={attrNote} onChange={(e) => setAttrNote(e.target.value)} placeholder="Say a bit more (optional)" maxLength={1000} />
             <label>How satisfied are you with your thinking today?</label>
